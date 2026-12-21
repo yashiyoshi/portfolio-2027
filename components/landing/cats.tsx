@@ -40,9 +40,22 @@ const rainbow = ["#ff4d4d", "#ff9f2e", "#ffe03a", "#4ade5b", "#3fa9ff", "#a06bff
 const rainbowParts = rainbow.map((color) => [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16)));
 const RAINBOW_SECONDS = 1.6;
 
-/** The opening, in seconds: the cats sit together, then spiral outward and wipe the page open. */
-const HUDDLE = 0.9;
+/**
+ * The opening, in seconds. The cats sit together and introduce themselves from left
+ * to right, each with a hop. Then they spiral outward and wipe the page open.
+ */
+const BEFORE_HELLO = 0.35;
+const HELLO = 0.6;
+/** How long the hop itself takes. */
+const HOP = 0.36;
+/** How long the label stays up: a moment past the hop, but gone before the next cat's turn. */
+const LABEL = 0.55;
+const AFTER_HELLO = 0.2;
 const SPIRAL = 3;
+/** How long the cats sit together, which grows with the number of cats. */
+export const huddleSeconds = (count: number) => BEFORE_HELLO + count * HELLO + AFTER_HELLO;
+/** From takeoff until the greeting gets typed. By then its part of the page is open. */
+export const TYPING_AFTER_TAKEOFF = 1.8;
 /** Turning speed of the spiral, in radians per second. */
 const TURN = 2.2;
 /** How much larger the cats are at the start. */
@@ -51,6 +64,8 @@ const CLOSE_UP = 2;
 const DARK = [7, 12, 22];
 
 const random = (from: number, to: number) => from + Math.random() * (to - from);
+/** From -1 for the first cat to 1 for the last. */
+const leanOf = (i: number, count: number) => (count > 1 ? (2 * i) / (count - 1) - 1 : 0);
 /** The same number for the same input, so a rainbow crumbles instead of flickering. */
 const noise = (n: number) => {
   const value = Math.sin(n * 127.1) * 43758.5453;
@@ -58,8 +73,8 @@ const noise = (n: number) => {
 };
 
 /**
- * The cats open the page: they start in the middle of a dark screen and spiral
- * outward, wiping it away with their rainbows. After that they drift around in the
+ * The cats open the page: they introduce themselves in the middle of a dark screen
+ * and spiral outward, wiping it away with their rainbows. After that they drift around in the
  * background like a DVD logo, bouncing off the edges. Hovering a cat stops it and
  * shows its name; clicking it sets off a big one. Movement is written straight to
  * the page, never through React state.
@@ -67,12 +82,16 @@ const noise = (n: number) => {
 export function Cats({ cats, isPlaying, isAway }: CatsProps) {
   const coverRef = useRef<HTMLCanvasElement>(null);
   const skyRef = useRef<HTMLCanvasElement>(null);
+  const skipRef = useRef<HTMLParagraphElement>(null);
   const bodies = useRef<(HTMLDivElement | null)[]>([]);
+  const labels = useRef<(HTMLSpanElement | null)[]>([]);
   const flyers = useRef<Flyer[]>([]);
   const isOpen = useRef(false);
   const petted = useRef<number | null>(null);
   const launch = useRef<(i: number) => void>(() => {});
   const [named, setNamed] = useState<number | null>(null);
+  /** The hint during the opening. It isn't on the page at any other time. */
+  const [skipHint, setSkipHint] = useState<{ text: string; top: number } | null>(null);
 
   useEffect(() => {
     const cover = coverRef.current;
@@ -196,11 +215,47 @@ export function Cats({ cats, isPlaying, isAway }: CatsProps) {
 
     // --- The opening ---
 
+    const fadeSkipHint = () => {
+      if (skipRef.current) skipRef.current.style.opacity = "0";
+    };
+    /** Set here instead of in the stylesheet, so an old cached one can't hide a label or put it behind a cat. */
+    const say = (i: number, isTalking: boolean) => {
+      const label = labels.current[i];
+      if (!label) return;
+      label.style.visibility = isTalking ? "visible" : "hidden";
+      const holder = label.parentElement;
+      holder?.toggleAttribute("data-talking", isTalking);
+      if (holder) holder.style.zIndex = isTalking ? "61" : "";
+    };
+
     /** Seconds since the cats showed up. It runs faster once the visitor does anything. */
     let opening = 0;
     let rate = 1;
+    const huddle = huddleSeconds(cats.length);
     const hurry = () => {
+      if (rate > 1) return;
       rate = 5;
+      fadeSkipHint();
+      typeIn((huddle + TYPING_AFTER_TAKEOFF - opening) / rate);
+    };
+    /**
+     * Moves the page's own entrance (the keyboard, the typing, the text under it) so the
+     * typing starts in this many seconds. Keeps it in step with the cats when the script
+     * starts late, or when the visitor is in a hurry.
+     */
+    const typeIn = (seconds: number) => {
+      const entrance = (sky.closest("section")?.getAnimations({ subtree: true }) ?? []).filter(
+        (animation): animation is CSSAnimation =>
+          animation instanceof CSSAnimation && ["typed", "enter", "board-in", "key-in"].includes(animation.animationName),
+      );
+      const waits = entrance
+        .filter(({ animationName }) => animationName === "typed")
+        .map((animation) => Number(animation.effect?.getTiming().delay) - Number(animation.currentTime));
+      const wait = Math.min(...waits);
+      // Nothing to move once the typing has started.
+      if (waits.length === 0 || wait <= 0) return;
+      const shift = wait - Math.max(0, seconds) * 1000;
+      for (const animation of entrance) animation.currentTime = Number(animation.currentTime) + shift;
     };
     const center = { x: width / 2, y: Math.min(height, window.innerHeight) / 2 };
     const farthest = Math.hypot(width, Math.max(center.y, height - center.y) * 2) / 2;
@@ -216,6 +271,17 @@ export function Cats({ cats, isPlaying, isAway }: CatsProps) {
     const distances = new Float32Array(columns * lines);
     const directions = new Float32Array(columns * lines);
     let image: ImageData | null = null;
+
+    /**
+     * The cats sit in an arc, like the rainbow they're about to make. They're as close
+     * together as they can be with every label still fitting next to its neighbors.
+     */
+    const reach = Math.min(pixel * CLOSE_UP * 43, width / 2 - 50);
+    const rise = reach * 0.5;
+    const seatOf = (i: number) => {
+      const place = leanOf(i, cats.length);
+      return { x: center.x + place * reach, y: center.y + rise / 2 - rise * (1 - place * place) };
+    };
 
     const startOpening = () => {
       cover.width = columns;
@@ -236,6 +302,12 @@ export function Cats({ cats, isPlaying, isAway }: CatsProps) {
         cat.isBehind = false;
         cat.scale = CLOSE_UP;
       });
+      typeIn(huddle + TYPING_AFTER_TAKEOFF);
+      setSkipHint({
+        text: window.matchMedia("(hover: none)").matches ? "Tap to skip" : "Click to skip",
+        // Right under the arc: below the paws of the outer cats.
+        top: center.y + rise / 2 + pixel * CLOSE_UP * 9 + 28,
+      });
       for (const type of ["pointerdown", "keydown", "wheel", "touchmove"]) {
         window.addEventListener(type, hurry, { passive: true });
       }
@@ -248,6 +320,8 @@ export function Cats({ cats, isPlaying, isAway }: CatsProps) {
       isOpen.current = true;
       cover.style.display = "none";
       stopHurrying();
+      setSkipHint(null);
+      labels.current.forEach((_, i) => say(i, false));
       for (const cat of flyers.current) {
         cat.isFree = true;
         cat.scale = 1;
@@ -261,7 +335,7 @@ export function Cats({ cats, isPlaying, isAway }: CatsProps) {
      */
     const paintCover = () => {
       if (!image) return;
-      const time = opening - HUDDLE;
+      const time = opening - huddle;
       const lead = directionAt(0, time);
       const { data } = image;
       for (let i = 0; i < distances.length; i++) {
@@ -286,18 +360,20 @@ export function Cats({ cats, isPlaying, isAway }: CatsProps) {
     };
 
     const open = (seconds: number, now: number) => {
-      const wasSitting = opening < HUDDLE;
+      const wasSitting = opening < huddle;
       opening += seconds * rate;
-      const time = opening - HUDDLE;
+      const time = opening - huddle;
 
       flyers.current.forEach((cat, i) => {
         if (cat.isFree) return;
-        const seat = {
-          x: center.x + (i - (cats.length - 1) / 2) * pixel * CLOSE_UP * 17,
-          y: center.y,
-        };
+        const seat = seatOf(i);
+        // Its own moment in the introductions, from 0 to HELLO.
+        const hello = opening - BEFORE_HELLO - i * HELLO;
+        say(i, hello >= 0 && hello < LABEL);
         if (time <= 0) {
-          Object.assign(cat, seat);
+          const hop = hello > 0 && hello < HOP ? Math.sin((hello / HOP) * Math.PI) : 0;
+          cat.x = seat.x;
+          cat.y = seat.y - hop * pixel * CLOSE_UP * 5;
           draw(i, sitting(i, now));
           return;
         }
@@ -329,6 +405,8 @@ export function Cats({ cats, isPlaying, isAway }: CatsProps) {
       });
 
       paintCover();
+      // The hint makes way for the rainbows.
+      if (time > 0) fadeSkipHint();
       // The rainbow has to be past the farthest corner in every direction.
       const last = radiusAt(time - gapBetweenCats / TURN);
       if (last - thicknessAt(last) > farthest) finishOpening();
@@ -501,9 +579,37 @@ export function Cats({ cats, isPlaying, isAway }: CatsProps) {
     <div aria-hidden="true" className="cats" data-away={isAway || undefined}>
       <canvas ref={coverRef} className="cat-cover" />
       <canvas ref={skyRef} className="cat-rainbows" />
+      {skipHint && (
+        <p
+          ref={skipRef}
+          className="text-muted text-sm"
+          style={{
+            position: "absolute",
+            top: skipHint.top,
+            width: "100%",
+            zIndex: 55,
+            textAlign: "center",
+            opacity: 0.85,
+            transition: "opacity 0.3s",
+          }}
+        >
+          {skipHint.text}
+        </p>
+      )}
       {cats.map(({ name, look }, i) => (
         <div key={i} className="cat" data-named={named === i || undefined}>
           {named === i && <NameTag name={name} />}
+          {/* Hidden here too, so it can't flash before the styles have loaded. */}
+          <span
+            ref={(element) => {
+              labels.current[i] = element;
+            }}
+            className="cat-name cat-hello"
+            // The outer cats lean their labels outward, away from their neighbors.
+            style={{ visibility: "hidden", "--lean": leanOf(i, cats.length) } as React.CSSProperties}
+          >
+            I&apos;m {name}
+          </span>
           <div
             ref={(element) => {
               bodies.current[i] = element;
@@ -540,7 +646,7 @@ function NameTag({ name }: { name: string }) {
 
   return (
     <span ref={ref} className="cat-name">
-      {name}
+      I&apos;m {name}
     </span>
   );
 }

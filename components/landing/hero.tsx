@@ -14,13 +14,13 @@ import {
 } from "motion/react";
 import * as m from "motion/react-m";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { type Cat, Cats } from "./cats";
+import { type Cat, Cats, TYPING_AFTER_TAKEOFF, huddleSeconds } from "./cats";
 import { Key } from "./key";
 import { type KeySpec, type Tool, buildKeyboard, codeFor, hasLogo } from "./layout";
+import { Stars } from "./stars";
 
 /** Keep in step with .typed in landing.css. */
 const TYPE_DELAY = 900;
-const TYPE_DELAY_WITH_CATS = 2700;
 const TYPE_STEP = 85;
 
 /** How long the keyboard is left alone before it starts showing tools by itself. */
@@ -130,14 +130,15 @@ export function Hero({ greeting, firstName, tools, cats, corner, children }: Her
   // The typing itself is CSS. Each letter presses its key as it appears.
   const characters = [...`${greeting} ${firstName}.`];
   const nameStart = greeting.length + 1;
-  const typingTime = (cats.length > 0 ? TYPE_DELAY_WITH_CATS : TYPE_DELAY) + characters.length * TYPE_STEP;
+  const takeoff = huddleSeconds(cats.length) * 1000;
+  const typingTime = (cats.length > 0 ? takeoff + TYPING_AFTER_TAKEOFF * 1000 : TYPE_DELAY) + characters.length * TYPE_STEP;
 
   const onLetter = (event: React.AnimationEvent, index: number) => {
     if (event.animationName !== "typed") return;
     const code = codeFor(characters[index]);
     if (!code) return;
     tap(code, 110);
-    if (index >= nameStart) setLit((set) => withKey(set, code));
+    if (index >= nameStart && index < characters.length - 1) setLit((set) => withKey(set, code));
   };
 
   // Lights up the whole name at the end, in case the page was slow to start.
@@ -268,7 +269,8 @@ export function Hero({ greeting, firstName, tools, cats, corner, children }: Her
   return (
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
-        <section ref={heroRef} aria-label="Introduction" data-cats={cats.length > 0 || undefined} className="hero" onPointerMove={onPointerMove} onPointerLeave={onPointerLeave}>
+        <section ref={heroRef} aria-label="Introduction" data-cats={cats.length > 0 || undefined} className="hero" style={{ "--takeoff": `${takeoff}ms` } as React.CSSProperties} onPointerMove={onPointerMove} onPointerLeave={onPointerLeave}>
+          <Stars isPlaying={isInView && !reducedMotion} />
           <m.div className="hero-text" style={{ y: textY, opacity: textOpacity }}>
             <h1 className="hero-title">
               <span className="sr-only">{characters.join("")}</span>
