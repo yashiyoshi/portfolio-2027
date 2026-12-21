@@ -1,0 +1,17 @@
+heading: Don't be a Stranger
+subheading: Let's make something exciting together
+body: >-
+  If you have an opportunity or any project that would benefit from my
+  involvement, feel free to reach me at any of my socials. I'll be delighted to
+  talk to you.
+email: yassirutara@gmail.com
+formButton: Send message
+formSuccess: Thanks! Your message is on its way.
+formError: "Sorry, your message couldn't be sent. Please email me instead:"
+socials:
+  - platform: linkedin
+    url: https://linkedin.com/in/yassir-utara
+  - platform: github
+    url: https://github.com/yashiyoshi
+  - platform: instagram
+    url: https://www.instagram.com/ysrutara/

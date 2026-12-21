@@ -1,0 +1,21 @@
+title: Booking and client communication systems
+published: true
+order: 1
+category: Operations and systems
+summary: >-
+  One documented process across two booking calendars, and reminders that skip
+  clients who already have a booking.
+technologies:
+  - Timely
+  - Google Calendar
+problem: >-
+  The owner works across two separate booking calendars that don't talk to each
+  other, so she could be double-booked. Some clients also got "time to rebook"
+  texts after they had already booked.
+whatIDid: >-
+  Designed a cross-calendar blocking process, which I also run. Corrected the reminder
+  rules. Audited and rewrote the messages clients get before and after
+  appointments for both businesses.
+result: >-
+  One documented process across both calendars, and reminders that skip clients
+  who already have a booking.

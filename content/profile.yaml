@@ -1,0 +1,15 @@
+name: Yassir Utara
+greeting: Hey, I'm
+titles:
+  - Operations and Marketing Coordinator
+offer: >-
+  I run daily operations for small businesses and build the systems behind them.
+buttonLabel: Get in touch
+buttonLink: '#contact'
+workButtonLabel: See my work
+available: true
+availableLabel: Available for work
+unavailableLabel: Unavailable for additional work
+positions:
+  - Operations @ two Australian beauty businesses
+  - Project Manager @ Mugna Tech

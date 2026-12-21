@@ -1,0 +1,14 @@
+title: Operations support
+published: true
+order: 1
+summary: The daily work that keeps your business running.
+included:
+  - label: Booking calendars
+    icon: calendar
+  - label: Client messages
+    icon: messages
+  - label: Business reports
+    icon: chart
+  - label: Written processes
+    icon: document
+audience: Small business owners

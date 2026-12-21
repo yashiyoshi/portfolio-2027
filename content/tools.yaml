@@ -1,0 +1,41 @@
+items:
+  - name: Notion
+    logo: notion
+  - name: Claude
+    logo: claude
+  - name: Meta
+    logo: meta
+  - name: Zapier
+    logo: zapier
+  - name: Mailchimp
+    logo: mailchimp
+  - name: Google Calendar
+    logo: googleCalendar
+  - name: Google Sheets
+    logo: googleSheets
+  - name: TikTok
+    logo: tiktok
+  - name: Next.js
+    logo: nextjs
+  - name: Tailwind CSS
+    logo: tailwind
+  - name: Python
+    logo: python
+  - name: Firebase
+    logo: firebase
+  - name: Contentful
+    logo: contentful
+  - name: shadcn/ui
+    logo: shadcn
+  - name: PyTorch
+    logo: pytorch
+  - name: Google Colab
+    logo: googleColab
+  - name: Canva
+    logo: none
+  - name: CapCut
+    logo: none
+  - name: Timely
+    logo: none
+  - name: Remotion
+    logo: none

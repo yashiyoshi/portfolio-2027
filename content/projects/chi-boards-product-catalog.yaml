@@ -1,0 +1,16 @@
+title: 'Chi Boards: Product Catalog'
+published: true
+order: 5
+summary: >-
+  The 2025 iteration of Chi Boards' product catalog. Created a website to show
+  existing products. Captures data from Google Sheets and Contentful.
+cover: /images/projects/chi-boards-product-catalog/cover.png
+coverAlt: >-
+  Chi Boards product catalog home page, with a white logo and a yellow Shop now
+  button on black
+technologies:
+  - NextJS
+  - TailwindCSS
+  - Shadcn
+  - Google Sheets API
+  - ContentfulCMS

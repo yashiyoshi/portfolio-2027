@@ -1,0 +1,14 @@
+title: Websites and online catalogs
+published: true
+order: 3
+summary: A site that shows what you sell and is easy to update.
+included:
+  - label: Design and build
+    icon: laptop
+  - label: Product catalog
+    icon: shop
+  - label: Spreadsheet or CMS
+    icon: table
+  - label: Phone and computer
+    icon: devices
+audience: Small businesses selling products

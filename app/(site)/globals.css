@@ -1,0 +1,239 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-roboto-mono), ui-monospace, monospace;
+
+  --color-background: #070c16;
+  --color-panel: #101a2b;
+  --color-accent: #92bcff;
+  --color-highlight: #dec41c; /* tags, hovers and small marks */
+  --color-heading: #e6ecf5;
+  --color-body: #b9c6d8;
+  --color-muted: #8fa6c4;
+  --color-line: rgb(146 188 255 / 0.14);
+  --color-available: #99ff8e;
+  --color-unavailable: #ff8e8e;
+
+  --animate-marquee: marquee var(--marquee-duration, 30s) linear infinite;
+  --animate-pulse-ring: pulse-ring 2.4s ease-out infinite;
+
+  @keyframes marquee {
+    to {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes pulse-ring {
+    from {
+      opacity: 0.7;
+      transform: scale(1);
+    }
+    70%,
+    to {
+      opacity: 0;
+      transform: scale(3);
+    }
+  }
+}
+
+/* Laptop screens where the left column needs tighter spacing to fit. */
+@custom-variant short (@media (max-height: 45rem));
+
+@layer base {
+  /* The color sits on html, not body, so the backdrop can show between the two. */
+  html {
+    background-color: var(--color-background);
+    color-scheme: dark;
+  }
+
+  ::selection {
+    background-color: var(--color-accent);
+    color: var(--color-background);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  /* Safety net, so anything added later respects the setting too. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+
+/* --- Backdrop: grid, grain and cursor spotlight (components/backdrop.tsx) --- */
+
+.backdrop {
+  --cell: 40px; /* keep in step with CELL in components/spotlight.tsx */
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.backdrop-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: var(--cell) var(--cell);
+}
+
+.backdrop > .backdrop-grid {
+  --grid-line: rgb(146 188 255 / 0.045);
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 85%);
+}
+
+.backdrop-grain {
+  position: absolute;
+  inset: 0;
+  background-image: url("/grain.png");
+  background-size: 160px;
+  opacity: 0.45;
+}
+
+.spotlight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 640px; /* keep in step with SIZE in components/spotlight.tsx */
+  height: 640px;
+  overflow: hidden;
+  opacity: 0;
+  background: rgb(146 188 255 / 0.09);
+  mask-image: radial-gradient(circle closest-side, black, rgb(0 0 0 / 0.35) 45%, transparent);
+  transition: opacity 0.4s ease-out;
+  will-change: transform;
+}
+.spotlight[data-on] {
+  opacity: 1;
+}
+.spotlight .backdrop-grid {
+  --grid-line: rgb(146 188 255 / 0.12);
+  inset: calc(var(--cell) * -1);
+}
+@media not ((hover: hover) and (pointer: fine)) {
+  .spotlight {
+    display: none;
+  }
+}
+
+/* --- Motion --- */
+
+/* Fades in on load. --i sets its place in the sequence. */
+.enter {
+  animation: enter 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 90ms) backwards;
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(1.25rem);
+  }
+}
+
+/* One word of a paragraph coming into focus (components/words.tsx). */
+.word {
+  animation: word 0.6s ease-out backwards;
+}
+@keyframes word {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+  }
+}
+
+/* Held back until it scrolls into view, then played from the start (components/arrive.tsx). */
+[data-waiting] :is(.enter, .word, .name) {
+  animation: none;
+  opacity: 0;
+}
+
+/* The moving gradient on the name. */
+.name {
+  background-image: linear-gradient(
+    to right,
+    #5f9dff,
+    #92bcff,
+    #5f9dff,
+    #c8c7fb,
+    #5f9dff,
+    #92bcff,
+    #5f9dff
+  );
+  background-size: 300% 100%;
+  background-clip: text;
+  color: transparent;
+  animation:
+    enter 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) backwards,
+    gradient 6s ease-in-out infinite;
+}
+@keyframes gradient {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+/*
+ * Fading in from the bottom of the screen. components/reveal.tsx sets
+ * data-reveal, so without JavaScript nothing is hidden.
+ */
+[data-reveal] {
+  transition:
+    opacity 0.7s ease-out,
+    filter 0.7s ease-out,
+    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+[data-reveal="hidden"]:not(:focus-within) {
+  opacity: 0;
+  filter: blur(6px);
+  transform: translateY(2.5rem);
+}
+
+/* The thin line above each row draws itself in with the row. */
+.rule {
+  height: 1px;
+  background-color: var(--color-line);
+  transform-origin: left;
+  transition: transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s;
+}
+[data-reveal="hidden"] .rule {
+  transform: scaleX(0);
+}
+
+/* Fading out through the top of the screen, tied to the scroll position. */
+@supports (animation-timeline: view()) {
+  .fade-exit {
+    animation: fade-exit linear both;
+    animation-timeline: view();
+    animation-range: exit 15% exit 90%;
+  }
+}
+@keyframes fade-exit {
+  to {
+    opacity: 0;
+  }
+}
+
+@utility fade-edges {
+  mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+}

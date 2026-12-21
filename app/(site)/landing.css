@@ -1,0 +1,893 @@
+/*
+ * The landing page keyboard (components/landing) and the keycap details used
+ * further down the page. Everything is sized from --u, the width of one key.
+ */
+
+.hero {
+  --u: min(4.5rem, 5.9vw, 7.6dvh);
+  --type-delay: 900ms;
+  --board-delay: 0ms;
+  position: relative;
+  isolation: isolate; /* lets the cats go behind everything with a z-index of -1 */
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 1.5rem;
+  overflow: clip;
+  padding: clamp(2rem, 7dvh, 5rem) 1.5rem 1.5rem;
+}
+/* The cats uncover the page first, so everything waits a little. */
+@media (scripting: enabled) {
+  .hero[data-cats] {
+    --type-delay: 2700ms;
+    --board-delay: 1100ms;
+  }
+}
+.hero-text {
+  pointer-events: none; /* so cats can be hovered between the words */
+  position: relative;
+  z-index: 1;
+  text-align: center;
+}
+.hero-text :is(a, p) {
+  pointer-events: auto;
+}
+.hero-title {
+  color: var(--color-heading);
+  font-size: clamp(3rem, min(9vw, 15dvh), 8.5rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+}
+.hero-details {
+  /* Keeps the text readable when a rainbow passes behind it. */
+  text-shadow:
+    0 0 2px var(--color-background),
+    0 0 4px var(--color-background),
+    0 0 8px var(--color-background);
+  margin-top: 1.25rem;
+  animation: enter 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--type-delay) + 600ms) backwards;
+}
+
+/* Each letter pops in on its turn. Keep the times in step with components/landing/hero.tsx. */
+.typed {
+  display: inline-block;
+  animation: typed 0.32s cubic-bezier(0.2, 1.6, 0.4, 1) calc(var(--type-delay) + var(--c) * 85ms) backwards;
+}
+@keyframes typed {
+  from {
+    opacity: 0;
+    transform: translateY(0.28em) scale(0.85);
+  }
+}
+/* The name keeps its moving gradient. Each letter starts a little later, so the color travels. */
+.typed-name {
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+  background-image: linear-gradient(to right, #5f9dff, #92bcff, #5f9dff, #c8c7fb, #5f9dff, #92bcff, #5f9dff);
+  background-size: 900% 100%;
+  background-clip: text;
+  color: transparent;
+  animation:
+    typed 0.32s cubic-bezier(0.2, 1.6, 0.4, 1) calc(var(--type-delay) + var(--c) * 85ms) backwards,
+    gradient 6s ease-in-out calc(var(--c) * 160ms - 3s) infinite;
+}
+.caret {
+  display: inline-block;
+  width: 0.07em;
+  height: 0.78em;
+  margin-left: 0.06em;
+  vertical-align: -0.06em;
+  background: var(--color-highlight);
+  animation: caret 1.1s steps(1) infinite;
+}
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* --- The board --- */
+
+.board-stage {
+  position: relative;
+  perspective: 1500px;
+  /* Only the keycaps react. The flat boxes around them would catch the mouse in 3D. */
+  pointer-events: none;
+  touch-action: manipulation;
+  user-select: none;
+}
+.board-entrance {
+  position: relative;
+  transform-style: preserve-3d;
+  animation: board-in 1s cubic-bezier(0.2, 0.8, 0.2, 1) var(--board-delay) backwards;
+}
+@keyframes board-in {
+  from {
+    transform: translateY(45dvh) rotateX(30deg);
+  }
+}
+.board-glow {
+  position: absolute;
+  inset: 5% -6% -12%;
+  background:
+    radial-gradient(closest-side at 32% 55%, rgb(95 157 255 / 0.42), transparent),
+    radial-gradient(closest-side at 74% 62%, rgb(222 196 28 / 0.2), transparent);
+  filter: blur(36px);
+  animation: glow 7s ease-in-out infinite alternate;
+}
+@keyframes glow {
+  from {
+    opacity: 0.6;
+    transform: translateX(-3%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(3%);
+  }
+}
+.board {
+  position: relative;
+  padding: calc(var(--u) * 0.2);
+  border: 1px solid rgb(146 188 255 / 0.22);
+  border-radius: calc(var(--u) * 0.3);
+  background: linear-gradient(#131f34, #0a1220);
+  box-shadow:
+    0 calc(var(--u) * 0.16) 0 #060b15,
+    0 calc(var(--u) * 0.7) calc(var(--u) * 0.9) rgb(0 0 0 / 0.55);
+  transform-style: preserve-3d;
+}
+.board-top {
+  contain: inline-size; /* The keys decide how wide the board is. Long text on the screen gets cut off instead. */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 calc(var(--u) * 0.06) calc(var(--u) * 0.16);
+}
+.board-screen {
+  width: min(100%, calc(var(--u) * 7.4));
+  min-width: 0; /* so long text can't push the knob off the board */
+  padding: calc(var(--u) * 0.1) calc(var(--u) * 0.2);
+  border: 1px solid rgb(146 188 255 / 0.18);
+  border-radius: calc(var(--u) * 0.1);
+  background: #04070d;
+  color: var(--color-accent);
+  font-family: var(--font-mono);
+  font-size: max(0.6875rem, calc(var(--u) * 0.2));
+  line-height: 1.45;
+}
+.board-screen p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+.board-screen-title {
+  color: var(--color-highlight);
+  font-weight: 500;
+}
+.board-knob {
+  position: relative;
+  width: calc(var(--u) * 0.7);
+  height: calc(var(--u) * 0.7);
+  flex-shrink: 0;
+  border: calc(var(--u) * 0.05) solid #7d6c08;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #f0d844, #c4ab12);
+}
+.board-knob::after {
+  position: absolute;
+  top: 8%;
+  left: calc(50% - 1.5px);
+  width: 3px;
+  height: 32%;
+  border-radius: 2px;
+  background: var(--color-background);
+  content: "";
+}
+
+.board-full,
+.board-pad,
+.board-row {
+  transform-style: preserve-3d;
+}
+.board-row {
+  display: flex;
+}
+.board-pad {
+  display: none;
+}
+
+/* --- One key --- */
+
+.key {
+  width: calc(var(--w) * var(--u));
+  height: var(--u);
+  padding: calc(var(--u) * 0.04);
+  transform-style: preserve-3d;
+  animation: key-in 0.55s cubic-bezier(0.3, 1.35, 0.5, 1) calc(var(--board-delay) + 250ms + var(--drop) * 32ms) backwards;
+}
+@keyframes key-in {
+  from {
+    opacity: 0;
+    transform: translateZ(260px);
+  }
+}
+.key-body {
+  --cap: #1a2942;
+  --dish: #223453;
+  --wall: #0b1424;
+  --legend: #c9d6ea;
+  position: relative;
+  height: 100%;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.key-body[data-tone="mod"] {
+  --cap: #2b4672;
+  --dish: #35568c;
+  --wall: #162744;
+  --legend: #dbe7fa;
+}
+.key-body[data-tone="logo"] {
+  --cap: #cfd8e8;
+  --dish: #f1f4fa;
+  --wall: #8492ab;
+}
+.key-body[data-tone="name"] {
+  --cap: #6f9ff0;
+  --dish: #92bcff;
+  --wall: #3d63a3;
+  --legend: #070c16;
+}
+.key-body[data-tone="lit"] {
+  --cap: #c4ab12;
+  --dish: #dec41c;
+  --wall: #7d6c08;
+  --legend: #070c16;
+}
+.key-wall,
+.key-cap {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--u) * 0.13);
+  transition: background-color 0.35s;
+}
+.key-wall {
+  top: 14%;
+  background-color: var(--wall);
+}
+.key-cap {
+  bottom: 13%;
+  display: grid;
+  place-items: center;
+  background-color: var(--cap);
+  color: var(--legend);
+}
+/* The dished top of the keycap. */
+.key-cap::before {
+  position: absolute;
+  inset: 3% calc(var(--u) * 0.08) 11%;
+  border-radius: calc(var(--u) * 0.1);
+  background: linear-gradient(rgb(255 255 255 / 0.07), transparent 60%), var(--dish);
+  content: "";
+  transition: background-color 0.35s;
+}
+.key-cap > * {
+  position: relative;
+  margin-bottom: 8%;
+}
+.key-logo {
+  width: calc(var(--u) * 0.42);
+  height: calc(var(--u) * 0.42);
+}
+.key-letter {
+  font-size: calc(var(--u) * 0.32);
+  font-weight: 600;
+  line-height: 1;
+}
+.key-word {
+  font-size: calc(var(--u) * 0.22);
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* --- The cats: they uncover the page, then drift behind it (components/landing/cats.tsx) --- */
+
+.cats {
+  --pixel: 2px;
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+.cat-cover,
+.cat-rainbows {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+/* Covers the page from the very first frame. If the script never gets to it, it goes away by itself. */
+.cat-cover {
+  z-index: 50;
+  background: var(--color-background);
+  pointer-events: auto;
+  animation: uncover 0.6s 6s forwards;
+}
+@keyframes uncover {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (scripting: none), (prefers-reduced-motion: reduce) {
+  .cat-cover {
+    display: none;
+  }
+}
+/* Faint, so it stays in the background. */
+.cat-rainbows {
+  z-index: -1;
+  opacity: 0.35;
+}
+.cat-rainbows {
+  transition: opacity 0.6s;
+}
+/* A point at the middle of the cat. Everything in it is placed around that point. */
+.cat {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  width: 0;
+  height: 0;
+  transition: opacity 0.6s;
+  will-change: transform;
+}
+.cat[data-behind] {
+  z-index: -1;
+  opacity: 0.75;
+}
+.cat[data-named] {
+  z-index: 60;
+  opacity: 1;
+}
+/* On the way to the rest of the page, where they show up again (components/section-cat.tsx). */
+.cats[data-away] :is(.cat, .cat-rainbows) {
+  opacity: 0;
+}
+.cats[data-away] .cat-body {
+  pointer-events: none;
+}
+.cat-body {
+  position: absolute;
+  top: calc(var(--pixel) * -11); /* a little over half of FRAME_HEIGHT, since cats sit low in the frame */
+  left: calc(var(--pixel) * -15); /* half of FRAME_WIDTH in cat-sprites.ts */
+  width: calc(var(--pixel) * 30);
+  height: calc(var(--pixel) * 20);
+  cursor: pointer;
+  pointer-events: auto;
+  transform-origin: 50% 55%;
+}
+.cat-frame {
+  height: 100%;
+  overflow: hidden;
+}
+.cat-frame canvas {
+  display: block;
+  max-width: none;
+  height: 100%;
+}
+.cat-name {
+  position: absolute;
+  bottom: calc(var(--pixel) * 12);
+  left: 0;
+  z-index: 1;
+  padding: 0.15rem 0.5rem;
+  background: var(--color-background);
+  /* A border with the corners left out, to match the pixel look. */
+  box-shadow:
+    3px 0 0 var(--color-heading),
+    -3px 0 0 var(--color-heading),
+    0 3px 0 var(--color-heading),
+    0 -3px 0 var(--color-heading);
+  color: var(--color-highlight);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+/* --- Cats chilling next to a section heading (components/section-cat.tsx) --- */
+
+.with-cat {
+  container-type: inline-size;
+}
+/* Narrow: the bubble goes on top, so the cat still sits on the line under the heading. */
+.with-cat-row {
+  display: grid;
+  grid-template:
+    "bubble bubble"
+    "heading cat" / 1fr auto;
+  align-items: end;
+  column-gap: 1rem;
+}
+.with-cat-heading {
+  grid-area: heading;
+}
+.with-cat-cats {
+  display: flex;
+  grid-area: cat;
+}
+/* Frames have some room around the cat, so neighbors can move closer. */
+.cat-chilling + .cat-chilling {
+  margin-left: calc(var(--pixel) * -7);
+}
+.cat-chilling {
+  --pixel: 2.5px;
+  width: calc(var(--pixel) * 30);
+  height: calc(var(--pixel) * 20);
+  overflow: hidden;
+  transform: scaleX(-1); /* looks at the heading */
+}
+/* Frames 5 to 7 of cat-sprites.ts: sitting, a tail flick and a blink. */
+.cat-chilling canvas {
+  display: block;
+  max-width: none;
+  height: 100%;
+  transform: translateX(calc(-100% * 4 / 9));
+  animation: cat-chill 5s step-end infinite;
+}
+@keyframes cat-chill {
+  0%,
+  26%,
+  38%,
+  68%,
+  84%,
+  88%,
+  100% {
+    transform: translateX(calc(-100% * 4 / 9));
+  }
+  20%,
+  32%,
+  60% {
+    transform: translateX(calc(-100% * 5 / 9));
+  }
+  80%,
+  86% {
+    transform: translateX(calc(-100% * 6 / 9));
+  }
+}
+/* Frames 8 and 9: dozing off, or for Meg, two ballet positions. */
+.cat-chilling[data-posing] canvas {
+  transform: translateX(calc(-100% * 7 / 9));
+  animation: cat-pose 5s step-end infinite;
+}
+@keyframes cat-pose {
+  0%,
+  50%,
+  100% {
+    transform: translateX(calc(-100% * 7 / 9));
+  }
+  25%,
+  70% {
+    transform: translateX(calc(-100% * 8 / 9));
+  }
+}
+/* So they don't all flick their tails at once. */
+#services .cat-chilling canvas {
+  animation-delay: -1.7s;
+}
+#experience .cat-chilling canvas {
+  animation-delay: -3.1s;
+}
+#projects .cat-chilling canvas {
+  animation-delay: -4.2s;
+}
+.cat-chilling + .cat-chilling canvas,
+.cat-lineup li:nth-child(2) canvas {
+  animation-delay: -2.3s;
+}
+.cat-lineup li:nth-child(3) canvas {
+  animation-delay: -0.8s;
+}
+.cat-lineup li:nth-child(4) canvas {
+  animation-delay: -3.6s;
+}
+.cat-lineup li:nth-child(5) canvas {
+  animation-delay: -4.3s;
+}
+.cat-bubble p + p {
+  margin-top: 0.25rem;
+}
+.cat-bubble {
+  position: relative;
+  grid-area: bubble;
+  justify-self: end;
+  max-width: 19rem;
+  margin: 0 0.25rem 0.875rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--color-panel);
+  /* A border with the corners left out, to match the pixel cats. */
+  --edge: rgb(146 188 255 / 0.4);
+  box-shadow:
+    2px 0 0 var(--edge),
+    -2px 0 0 var(--edge),
+    0 2px 0 var(--edge),
+    0 -2px 0 var(--edge);
+  color: var(--color-body);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+/* The tail: three pixels that get smaller toward the cat. */
+.cat-bubble::after {
+  position: absolute;
+  right: 2.25rem;
+  bottom: -10px;
+  width: 4px;
+  height: 4px;
+  background: #6483b3;
+  box-shadow: 4px 5px 0 #6483b3;
+  content: "";
+}
+@container (min-width: 32rem) {
+  .with-cat-row {
+    grid-template: "heading bubble cat" / 1fr auto auto;
+    column-gap: 0.75rem;
+  }
+  .cat-bubble {
+    max-width: 17rem;
+    margin: 0 0.25rem 1.25rem 0;
+  }
+  .cat-bubble::after {
+    right: -10px;
+    bottom: 0.75rem;
+    box-shadow: 5px 4px 0 #6483b3;
+  }
+}
+[data-reveal="shown"] .cat-bubble {
+  animation: cat-dialog-in 0.35s cubic-bezier(0.2, 1.2, 0.4, 1) 0.5s backwards;
+}
+
+/*
+ * All cats together, to the right of the email address and on the same line
+ * (components/contact.tsx). They grow to fill the space that's left. On phones
+ * that space is too small, so they sit just above the address, still on the right.
+ */
+.contact-line {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.75rem;
+}
+.cat-lineup {
+  --pixel: 2.2px;
+  display: flex;
+  align-items: flex-end;
+  align-self: flex-end;
+}
+.cat-lineup li {
+  position: relative;
+}
+.cat-lineup li + li {
+  margin-left: calc(var(--pixel) * -8);
+}
+.cat-lineup .cat-chilling {
+  --pixel: inherit;
+}
+.cat-lineup .cat-name {
+  bottom: calc(100% + 0.4rem);
+  left: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity 0.15s;
+}
+.cat-lineup li:hover .cat-name {
+  opacity: 1;
+}
+@container (min-width: 24rem) {
+  .contact-line {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .contact-email {
+    flex-shrink: 0;
+    padding-bottom: 1rem;
+  }
+  .cat-lineup {
+    /* A cat is 30 pixels wide, and each one after the first adds 22. 15rem is for the address. */
+    --pixel: min(3.2px, (100cqi - 15rem) / (8 + 22 * var(--cats)));
+  }
+}
+
+/* --- Services: what's included, as a row of icon keys (components/services.tsx) --- */
+
+.service-title {
+  font-size: 1.125rem;
+}
+.icon-keys {
+  --key: 2.75rem;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem 0.75rem;
+}
+.icon-keys li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--color-heading);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+/* The featured service: big keys with the label underneath. */
+.service:first-child .service-title {
+  font-size: 1.5rem;
+  letter-spacing: -0.015em;
+}
+.service:first-child .icon-keys {
+  --key: 5.5rem;
+  gap: 1.5rem 0.75rem;
+}
+.service:first-child .icon-keys li {
+  flex-direction: column;
+  font-size: 0.9375rem;
+  text-align: center;
+  text-wrap: balance;
+}
+@media (min-width: 30rem) {
+  .service:first-child .icon-keys {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+/* Just the outline of a keycap: the back one stays put, the front one gets pressed. */
+.icon-key {
+  width: var(--key);
+  height: var(--key);
+  flex-shrink: 0;
+  border: 1.5px solid rgb(146 188 255 / 0.3);
+  border-radius: calc(var(--key) * 0.21);
+  transition: border-color 0.2s;
+}
+.icon-key > span {
+  display: grid;
+  height: calc(100% - var(--key) * 0.07);
+  margin: -1.5px -1.5px 0;
+  place-items: center;
+  border: 1.5px solid rgb(146 188 255 / 0.65);
+  border-radius: calc(var(--key) * 0.21);
+  background: var(--color-background);
+  color: var(--color-accent);
+  transition:
+    transform 0.12s ease-out,
+    border-color 0.2s,
+    color 0.2s;
+}
+.icon-keys li:hover .icon-key {
+  border-color: rgb(222 196 28 / 0.4);
+}
+.icon-keys li:hover .icon-key > span {
+  border-color: var(--color-highlight);
+  color: var(--color-highlight);
+  transform: translateY(calc(var(--key) * 0.06));
+}
+/* Pressed one after the other as they scroll into view. */
+[data-reveal="shown"] .icon-key > span {
+  animation: tap 0.34s ease-in-out calc(0.4s + var(--i) * 0.14s);
+}
+
+/* --- Long tag lists (components/more-tags.tsx) --- */
+
+@media (scripting: enabled) {
+  ul:not(:has(> .tag-more[data-open])) > .tag-extra {
+    display: none;
+  }
+}
+@media (scripting: none) {
+  .tag-more {
+    display: none;
+  }
+}
+
+/* --- The cat directory button and its pop-up (components/landing/cat-directory.tsx) --- */
+
+.cat-face {
+  width: 2.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.75;
+}
+.cat-face-nose {
+  fill: currentColor;
+}
+.cat-face-eyes {
+  stroke-width: 2.75;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.cat-button {
+  position: absolute;
+  top: clamp(0.75rem, 2.5dvh, 1.5rem);
+  right: clamp(0.75rem, 2.5vw, 2rem);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.375rem;
+  color: var(--color-accent);
+  cursor: pointer;
+  transition: color 0.25s;
+}
+.cat-button:hover {
+  color: var(--color-highlight);
+}
+.cat-button .cat-face {
+  transition: transform 0.3s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+.cat-button:hover .cat-face {
+  transform: rotate(-6deg) scale(1.08);
+}
+.cat-button:active .cat-face {
+  transform: scale(0.94);
+}
+.cat-button:hover .cat-face-eyes {
+  animation: cat-blink 0.45s ease-in-out 0.15s;
+}
+@keyframes cat-blink {
+  50% {
+    transform: scaleY(0.1);
+  }
+}
+.cat-button-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(0.5rem);
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+.cat-button:is(:hover, :focus-visible) .cat-button-label {
+  opacity: 1;
+  transform: none;
+}
+@media (hover: none) {
+  .cat-button-label {
+    display: none;
+  }
+}
+
+.cat-dialog {
+  width: min(24rem, calc(100vw - 2rem));
+  margin: auto;
+  border: 1px solid rgb(146 188 255 / 0.22);
+  border-radius: 1rem;
+  background: var(--color-panel);
+  color: var(--color-body);
+  text-align: center;
+}
+.cat-dialog::backdrop {
+  background: rgb(7 12 22 / 0.75);
+  backdrop-filter: blur(4px);
+}
+.cat-dialog[open] {
+  animation: cat-dialog-in 0.3s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+@keyframes cat-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(1rem) scale(0.96);
+  }
+}
+.cat-dialog-content {
+  padding: 1.75rem 1.5rem 2rem;
+}
+.cat-dialog .cat-face {
+  width: 3.375rem;
+  margin: 0 auto;
+  color: var(--color-highlight);
+}
+.cat-dialog .key-button {
+  cursor: pointer;
+}
+
+/* --- Phones and upright tablets: a small pad instead of the full keyboard --- */
+
+@media (max-width: 47.99rem), (max-width: 64rem) and (orientation: portrait) {
+  .hero {
+    --u: min(6rem, 13.6vw, 7.2dvh);
+  }
+  .hero-title {
+    font-size: clamp(3rem, min(19vw, 13dvh), 7rem);
+  }
+  .board-full {
+    display: none;
+  }
+  .board-pad {
+    display: block;
+    width: calc(var(--u) * 6);
+  }
+  .cats {
+    --pixel: 1.5px;
+  }
+  .board-pad .board-row {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
+/* --- Keycap details on the rest of the page --- */
+
+.key-button {
+  text-shadow: none;
+  --wall: #3d63a3;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.15rem;
+  border-radius: 0.6rem;
+  background: var(--color-accent);
+  box-shadow: 0 5px 0 var(--wall);
+  color: var(--color-background);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition:
+    transform 0.12s ease-out,
+    box-shadow 0.12s ease-out,
+    background-color 0.25s,
+    color 0.25s;
+}
+.key-button[data-secondary] {
+  --wall: #162744;
+  background: #2b4672;
+  color: var(--color-heading);
+}
+.key-button:hover {
+  --wall: #7d6c08;
+  background: var(--color-highlight);
+  box-shadow: 0 3px 0 var(--wall);
+  color: var(--color-background);
+  transform: translateY(2px);
+}
+.key-button:active {
+  box-shadow: 0 0 0 var(--wall);
+  transform: translateY(5px);
+}
+
+.mini-key {
+  display: inline-block;
+  width: 1.9rem;
+  height: 1.9rem;
+  flex-shrink: 0;
+  border-radius: 0.4rem;
+  background: #7d6c08;
+}
+.mini-key > span {
+  display: grid;
+  height: 1.65rem;
+  place-items: center;
+  border-radius: 0.4rem;
+  background: var(--color-highlight);
+  color: var(--color-background);
+  font-size: 0.9375rem;
+  letter-spacing: 0;
+}
+[data-reveal="shown"] .mini-key > span {
+  animation: tap 0.34s ease-in-out 0.45s 2;
+}
+@keyframes tap {
+  50% {
+    transform: translateY(0.22rem);
+  }
+}

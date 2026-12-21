@@ -1,0 +1,15 @@
+title: Chi Boards Website Catalog
+published: true
+order: 7
+summary: >-
+  Created a website catalog to showcase the existing products available at Chi
+  Boards. Captures data from an excel sheet where product pricing and inventory
+  is located.
+cover: /images/projects/chi-boards-website-catalog/cover.jpg
+coverAlt: A compact mechanical keyboard with red and white keycaps
+liveLink: https://chiboards.netlify.app/
+technologies:
+  - NextJS
+  - Firebase
+  - Shadcn
+  - TailwindCSS

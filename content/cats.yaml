@@ -1,0 +1,30 @@
+directoryLink: /cats
+directoryLabel: Cat directory
+directoryTitle: You're about to visit the cat directory
+directoryText: It has its own page, all about the cats. Want to go take a look?
+items:
+  - name: Boba
+    look: black
+    section: experience
+    line: >-
+      Yassir has done operations, project management and code. I have mostly done naps.
+  - name: Gucci
+    look: goldenPersian
+    section: about
+    line: >-
+      Yassir keeps two businesses and teams of engineers organized. I supervise.
+  - name: Meg
+    look: ballerina
+    section: about
+    line: >-
+      Badminton, golf and the gym keep Yassir moving. I prefer ballet.
+  - name: Shafi
+    look: siamese
+    section: services
+    line: >-
+      Messy calendar? Yassir can help with bookings, reports, projects and websites.
+  - name: Ben
+    look: brownTabbyKitten
+    section: projects
+    line: >-
+      Meow! Yassir worked on all of these. I just walked across the keyboard.

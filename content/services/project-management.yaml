@@ -1,0 +1,14 @@
+title: Project management
+published: true
+order: 2
+summary: Someone to plan the work and keep the team moving.
+included:
+  - label: Planning and tasks
+    icon: checklist
+  - label: Scrum and Agile
+    icon: cycle
+  - label: Team coordination
+    icon: team
+  - label: Progress updates
+    icon: progress
+audience: Teams that need a coordinator

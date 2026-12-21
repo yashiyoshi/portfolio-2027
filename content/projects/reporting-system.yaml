@@ -1,0 +1,21 @@
+title: Business reporting system
+published: true
+order: 2
+category: Reporting and data
+summary: >-
+  A repeatable process that turns booking software exports into weekly and
+  monthly reports for a salon owner.
+technologies:
+  - Timely
+  - Notion
+  - Claude
+  - Python
+problem: >-
+  The owner had no regular, consistent view of how the salon was doing.
+whatIDid: >-
+  Built a knowledge base in Notion with targets, the service list, the staff
+  roster and data rules. Then built a repeatable process that turns booking
+  software exports into reports, using Claude and a Python clean-up script.
+result: >-
+  30 weekly and 6 monthly reports, plus a short Monday priorities summary for
+  the owner.

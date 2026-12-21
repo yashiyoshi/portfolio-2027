@@ -1,0 +1,546 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { type CatLook, FRAMES, FRAME_WIDTH, RUN_FRAMES } from "./cat-sprites";
+import { CatStrip } from "./cat-strip";
+
+export type Cat = { name: string; look: CatLook };
+
+type CatsProps = {
+  cats: readonly Cat[];
+  isPlaying: boolean;
+  /** Scrolling on to the rest of the page. The cats fade out, still flying. */
+  isAway: boolean;
+};
+
+type Point = { x: number; y: number };
+type Puff = Point & { vx: number; vy: number; born: number; life: number; size: number; color: string };
+
+type Flyer = Point & {
+  /** Direction of travel. Together they are always 1 long. */
+  dx: number;
+  dy: number;
+  /** Cruising speed compared to the others. */
+  pace: number;
+  /** Extra speed after a big one. Wears off. */
+  boost: number;
+  /** Shown at this size. Larger during the opening. */
+  scale: number;
+  facing: 1 | -1;
+  angle: number;
+  /** Done with the opening, and drifting like a DVD logo. */
+  isFree: boolean;
+  /** Has slipped behind the text and the keyboard. */
+  isBehind: boolean;
+  trail: (Point & { angle: number; born: number; id: number })[];
+  trailLength: number;
+};
+
+const rainbow = ["#ff4d4d", "#ff9f2e", "#ffe03a", "#4ade5b", "#3fa9ff", "#a06bff"];
+const rainbowParts = rainbow.map((color) => [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16)));
+const RAINBOW_SECONDS = 1.6;
+
+/** The opening, in seconds: the cats sit together, then spiral outward and wipe the page open. */
+const HUDDLE = 0.9;
+const SPIRAL = 3;
+/** Turning speed of the spiral, in radians per second. */
+const TURN = 2.2;
+/** How much larger the cats are at the start. */
+const CLOSE_UP = 2;
+/** Matches --color-background. */
+const DARK = [7, 12, 22];
+
+const random = (from: number, to: number) => from + Math.random() * (to - from);
+/** The same number for the same input, so a rainbow crumbles instead of flickering. */
+const noise = (n: number) => {
+  const value = Math.sin(n * 127.1) * 43758.5453;
+  return value - Math.floor(value);
+};
+
+/**
+ * The cats open the page: they start in the middle of a dark screen and spiral
+ * outward, wiping it away with their rainbows. After that they drift around in the
+ * background like a DVD logo, bouncing off the edges. Hovering a cat stops it and
+ * shows its name; clicking it sets off a big one. Movement is written straight to
+ * the page, never through React state.
+ */
+export function Cats({ cats, isPlaying, isAway }: CatsProps) {
+  const coverRef = useRef<HTMLCanvasElement>(null);
+  const skyRef = useRef<HTMLCanvasElement>(null);
+  const bodies = useRef<(HTMLDivElement | null)[]>([]);
+  const flyers = useRef<Flyer[]>([]);
+  const isOpen = useRef(false);
+  const petted = useRef<number | null>(null);
+  const launch = useRef<(i: number) => void>(() => {});
+  const [named, setNamed] = useState<number | null>(null);
+
+  useEffect(() => {
+    const cover = coverRef.current;
+    const sky = skyRef.current;
+    const coverContext = cover?.getContext("2d");
+    const context = sky?.getContext("2d");
+    if (!cover || !sky || !coverContext || !context) return;
+
+    let [width, height, pixel] = [0, 0, 2];
+    const measure = () => {
+      width = sky.offsetWidth;
+      height = sky.offsetHeight;
+      pixel = (bodies.current[0]?.offsetWidth ?? FRAME_WIDTH * 2) / FRAME_WIDTH;
+      sky.width = Math.ceil(width / pixel);
+      sky.height = Math.ceil(height / pixel);
+    };
+    /** Keeps a point far enough from the edges for a whole cat to fit. */
+    const margin = () => ({ x: pixel * 13, y: pixel * 9 });
+
+    const draw = (i: number, frame: number) => {
+      const cat = flyers.current[i];
+      const body = bodies.current[i];
+      const strip = body?.querySelector("canvas");
+      if (!body || !strip) return;
+      const holder = body.parentElement!;
+      holder.style.transform = `translate3d(${cat.x}px, ${cat.y}px, 0)`;
+      holder.toggleAttribute("data-behind", cat.isBehind);
+      body.style.transform = `rotate(${cat.angle}rad) scale(${cat.facing * cat.scale}, ${cat.scale})`;
+      strip.style.transform = `translateX(${(-100 * frame) / FRAMES}%)`;
+    };
+    /** Sitting, with a tail flick and a blink on each cat's own rhythm. */
+    const sitting = (i: number, now: number) => {
+      const beat = (now + i * 700) % 2600;
+      return RUN_FRAMES + (beat < 180 ? 2 : beat > 1200 && beat < 1600 ? 1 : 0);
+    };
+
+    /** Sends a cat off on a diagonal, never too flat or too steep. */
+    const setCourse = (cat: Flyer, x: number, y: number) => {
+      const slope = random(0.5, 0.95);
+      cat.dx = Math.sign(x || 1) * Math.cos(slope);
+      cat.dy = Math.sign(y || 1) * Math.sin(slope);
+    };
+
+    measure();
+    if (flyers.current.length !== cats.length) {
+      flyers.current = cats.map(({ look }, i) => {
+        const cat: Flyer = {
+          // In a row along the bottom. This is where they stay with reduced motion.
+          x: (width * (i + 0.5)) / cats.length,
+          y: height - margin().y,
+          dx: 0,
+          dy: 0,
+          pace: look.endsWith("Kitten") ? 1.2 : 0.9 + (i % 3) * 0.08,
+          boost: 0,
+          scale: 1,
+          facing: i % 2 === 0 ? 1 : -1,
+          angle: 0,
+          isFree: isOpen.current,
+          isBehind: true,
+          trail: [],
+          trailLength: 0,
+        };
+        setCourse(cat, i % 2 === 0 ? 1 : -1, i % 4 < 2 ? -1 : 1);
+        return cat;
+      });
+    }
+    if (isPlaying || isOpen.current) cats.forEach((_, i) => draw(i, RUN_FRAMES));
+
+    const resize = new ResizeObserver(() => {
+      measure();
+      const { x, y } = margin();
+      flyers.current.forEach((cat, i) => {
+        cat.x = Math.min(Math.max(cat.x, x), width - x);
+        // Cats that never took off sit on the bottom edge. The others stay where they are.
+        cat.y = isPlaying || isOpen.current ? Math.min(Math.max(cat.y, y), height - y) : height - y;
+        draw(i, RUN_FRAMES);
+      });
+    });
+    resize.observe(sky);
+    if (!isPlaying) return () => resize.disconnect();
+
+    let puffs: Puff[] = [];
+    let clock = 0;
+    flyers.current.forEach((cat) => (cat.trail = []));
+
+    /** Where the rainbow comes out. */
+    const rear = ({ x, y, angle, facing, scale }: Flyer) => ({
+      x: x - Math.cos(angle) * facing * scale * pixel * 9,
+      y: y - Math.sin(angle) * facing * scale * pixel * 9,
+    });
+    const toot = (cat: Flyer, amount: number, force: number) => {
+      const from = rear(cat);
+      const heading = cat.angle + (cat.facing === 1 ? Math.PI : 0);
+      for (let i = 0; i < amount; i++) {
+        const direction = heading + random(-0.7, 0.7);
+        const speed = random(0.3, 1) * force;
+        puffs.push({
+          ...from,
+          vx: Math.cos(direction) * speed,
+          vy: Math.sin(direction) * speed,
+          born: clock,
+          life: random(0.4, 1),
+          size: Math.random() < 0.4 ? 3 : 2,
+          color: rainbow[i % rainbow.length],
+        });
+      }
+    };
+    launch.current = (i) => {
+      const cat = flyers.current[i];
+      cat.boost = 5;
+      toot(cat, 34, 260);
+    };
+
+    /** Turns a cat nose first. Going nearly straight up or down, it keeps facing the way it was. */
+    const steer = (cat: Flyer, vx: number, vy: number, lean: number, seconds: number) => {
+      if (Math.abs(vx) > Math.hypot(vx, vy) * 0.35) cat.facing = vx > 0 ? 1 : -1;
+      const target = Math.atan2(vy * cat.facing, vx * cat.facing) * lean;
+      const turn = Math.atan2(Math.sin(target - cat.angle), Math.cos(target - cat.angle));
+      cat.angle += turn * Math.min(1, seconds * 8);
+    };
+
+    // --- The opening ---
+
+    /** Seconds since the cats showed up. It runs faster once the visitor does anything. */
+    let opening = 0;
+    let rate = 1;
+    const hurry = () => {
+      rate = 5;
+    };
+    const center = { x: width / 2, y: Math.min(height, window.innerHeight) / 2 };
+    const farthest = Math.hypot(width, Math.max(center.y, height - center.y) * 2) / 2;
+    const cell = width < 640 ? 3 : 4;
+    const gapBetweenCats = (2 * Math.PI) / cats.length;
+    const radiusAt = (time: number) => (time <= 0 ? 0 : farthest * 1.15 * (time / SPIRAL) ** 1.5);
+    const thicknessAt = (radius: number) => Math.min(farthest * 0.11, radius * 0.4);
+    const directionAt = (i: number, time: number) => Math.PI + i * gapBetweenCats + time * TURN;
+
+    // Distance and direction of every square of the cover, so each frame only has to compare them.
+    const columns = Math.ceil(width / cell);
+    const lines = Math.ceil(height / cell);
+    const distances = new Float32Array(columns * lines);
+    const directions = new Float32Array(columns * lines);
+    let image: ImageData | null = null;
+
+    const startOpening = () => {
+      cover.width = columns;
+      cover.height = lines;
+      for (let y = 0; y < lines; y++) {
+        for (let x = 0; x < columns; x++) {
+          const [fromX, fromY] = [(x + 0.5) * cell - center.x, (y + 0.5) * cell - center.y];
+          distances[y * columns + x] = Math.hypot(fromX, fromY);
+          directions[y * columns + x] = Math.atan2(fromY, fromX);
+        }
+      }
+      image = coverContext.createImageData(columns, lines);
+      paintCover();
+      // From here on the script clears the cover, instead of the fallback in landing.css.
+      cover.style.animation = "none";
+      cover.style.background = "none";
+      flyers.current.forEach((cat) => {
+        cat.isBehind = false;
+        cat.scale = CLOSE_UP;
+      });
+      for (const type of ["pointerdown", "keydown", "wheel", "touchmove"]) {
+        window.addEventListener(type, hurry, { passive: true });
+      }
+    };
+    const stopHurrying = () => {
+      for (const type of ["pointerdown", "keydown", "wheel", "touchmove"]) window.removeEventListener(type, hurry);
+    };
+    const finishOpening = () => {
+      if (isOpen.current) return;
+      isOpen.current = true;
+      cover.style.display = "none";
+      stopHurrying();
+      for (const cat of flyers.current) {
+        cat.isFree = true;
+        cat.scale = 1;
+      }
+      goBehind();
+    };
+
+    /**
+     * Each cat leaves a rainbow behind, and everything inside of it is open. So for
+     * every square: how far out was the last cat that came by in this direction?
+     */
+    const paintCover = () => {
+      if (!image) return;
+      const time = opening - HUDDLE;
+      const lead = directionAt(0, time);
+      const { data } = image;
+      for (let i = 0; i < distances.length; i++) {
+        const behind = (lead - directions[i]) % gapBetweenCats;
+        const radius = radiusAt(time - (behind < 0 ? behind + gapBetweenCats : behind) / TURN);
+        const inside = radius - distances[i];
+        const thickness = thicknessAt(radius);
+        const at = i * 4;
+        if (inside <= 0) {
+          [data[at], data[at + 1], data[at + 2]] = DARK;
+          data[at + 3] = 255;
+        } else if (inside < thickness) {
+          [data[at], data[at + 1], data[at + 2]] = rainbowParts[Math.floor((inside / thickness) * rainbow.length)];
+          // The last band crumbles, so the page doesn't start with a hard line.
+          data[at + 3] = inside > thickness * 0.8 && noise(i) < (inside / thickness - 0.8) * 5 ? 0 : 255;
+        } else {
+          data[at + 3] = 0;
+        }
+      }
+      coverContext.putImageData(image, 0, 0);
+      paintPuffs(coverContext, cell);
+    };
+
+    const open = (seconds: number, now: number) => {
+      const wasSitting = opening < HUDDLE;
+      opening += seconds * rate;
+      const time = opening - HUDDLE;
+
+      flyers.current.forEach((cat, i) => {
+        if (cat.isFree) return;
+        const seat = {
+          x: center.x + (i - (cats.length - 1) / 2) * pixel * CLOSE_UP * 17,
+          y: center.y,
+        };
+        if (time <= 0) {
+          Object.assign(cat, seat);
+          draw(i, sitting(i, now));
+          return;
+        }
+        if (wasSitting) toot(cat, 26, 240);
+
+        // Out of the seat and onto the spiral, riding on the rainbow's front.
+        const radius = radiusAt(time) - thicknessAt(radiusAt(time)) / 2;
+        const direction = directionAt(i, time);
+        const share = Math.min(1, time / 0.7);
+        const ease = share * share * (3 - 2 * share);
+        const x = seat.x + (center.x + Math.cos(direction) * radius - seat.x) * ease;
+        const y = seat.y + (center.y + Math.sin(direction) * radius - seat.y) * ease;
+        const [vx, vy] = [x - cat.x, y - cat.y];
+        [cat.x, cat.y] = [x, y];
+        cat.scale = CLOSE_UP - (CLOSE_UP - 1) * Math.min(1, radius / (Math.min(width, height) / 2));
+        steer(cat, vx, vy, 1, seconds * rate);
+
+        const { x: left, y: top } = margin();
+        if (x < left || x > width - left || y < top || y > height - top) {
+          // Reached the edge of the page: from here on it's a DVD logo, still a bit fast.
+          cat.isFree = true;
+          cat.boost = 4;
+          cat.scale = 1;
+          cat.x = Math.min(Math.max(x, left), width - left);
+          cat.y = Math.min(Math.max(y, top), height - top);
+          setCourse(cat, x < left ? 1 : x > width - left ? -1 : vx, y < top ? 1 : y > height - top ? -1 : vy);
+        }
+        draw(i, Math.floor(now / 80 + i) % RUN_FRAMES);
+      });
+
+      paintCover();
+      // The rainbow has to be past the farthest corner in every direction.
+      const last = radiusAt(time - gapBetweenCats / TURN);
+      if (last - thicknessAt(last) > farthest) finishOpening();
+    };
+
+    // --- Drifting around ---
+
+    const fly = (cat: Flyer, seconds: number) => {
+      const speed = (30 + Math.min(width, height) * 0.05) * cat.pace * (1 + cat.boost);
+      cat.boost *= Math.exp(-1.6 * seconds);
+      cat.x += cat.dx * speed * seconds;
+      cat.y += cat.dy * speed * seconds;
+
+      const { x: left, y: top } = margin();
+      const hitsSide = cat.x < left || cat.x > width - left;
+      const hitsTop = cat.y < top || cat.y > height - top;
+      if (hitsSide) cat.dx = Math.abs(cat.dx) * (cat.x < left ? 1 : -1);
+      if (hitsTop) cat.dy = Math.abs(cat.dy) * (cat.y < top ? 1 : -1);
+      cat.x = Math.min(Math.max(cat.x, left), width - left);
+      cat.y = Math.min(Math.max(cat.y, top), height - top);
+      if (hitsSide || hitsTop) {
+        // Everyone waits for the DVD logo to hit the corner.
+        const isCorner =
+          Math.min(cat.x, width - cat.x) - left < 10 && Math.min(cat.y, height - cat.y) - top < 10;
+        toot(cat, isCorner ? 60 : 6, isCorner ? 320 : 70);
+      }
+      // Leans into it, without going all the way nose up or nose down.
+      steer(cat, cat.dx, cat.dy, 0.5, seconds);
+
+      // One slice of rainbow for every pixel traveled.
+      const from = rear(cat);
+      const last = cat.trail.at(-1);
+      const distance = last ? Math.hypot(from.x - last.x, from.y - last.y) : 0;
+      const slices = last ? Math.min(40, Math.floor(distance / pixel)) : 1;
+      for (let i = 1; i <= slices; i++) {
+        const share = last ? (i * pixel) / distance : 1;
+        cat.trail.push({
+          x: last ? last.x + (from.x - last.x) * share : from.x,
+          y: last ? last.y + (from.y - last.y) * share : from.y,
+          angle: Math.atan2(cat.dy, cat.dx) + (cat.dx < 0 ? Math.PI : 0),
+          born: clock,
+          id: cat.trailLength++,
+        });
+      }
+    };
+
+    /**
+     * Moves the cats to the background once the page is open. Any that are in front of
+     * the text or the keyboard at that moment fade out first, so they don't blink away.
+     */
+    const goBehind = () => {
+      const page = sky.getBoundingClientRect();
+      const boxes = [...(sky.closest("section")?.querySelectorAll(".hero-text, .board") ?? [])].map((element) =>
+        element.getBoundingClientRect(),
+      );
+      const { x: halfWidth, y: halfHeight } = margin();
+      flyers.current.forEach((cat, i) => {
+        const [x, y] = [cat.x + page.left, cat.y + page.top];
+        const isInFront = boxes.some(
+          ({ left, right, top, bottom }) =>
+            x > left - halfWidth && x < right + halfWidth && y > top - halfHeight && y < bottom + halfHeight,
+        );
+        const holder = bodies.current[i]?.parentElement;
+        if (!isInFront || !holder) {
+          cat.isBehind = true;
+          return;
+        }
+        holder.animate({ opacity: 0 }, 250).onfinish = () => {
+          cat.isBehind = true;
+          holder.toggleAttribute("data-behind", true);
+          holder.animate({ opacity: [0, 0.75] }, 500);
+        };
+      });
+    };
+
+    const paintPuffs = (target: CanvasRenderingContext2D, unit: number) => {
+      for (const { x, y, born, life, size, color } of puffs) {
+        const side = Math.max(1, Math.round(size * (1 - (clock - born) / life)));
+        target.fillStyle = color;
+        target.fillRect(Math.round(x / unit - side / 2), Math.round(y / unit - side / 2), side, side);
+      }
+    };
+    const paintSky = () => {
+      context.clearRect(0, 0, sky.width, sky.height);
+      for (const cat of flyers.current) {
+        for (const { x, y, angle, born, id } of cat.trail) {
+          const left = 1 - (clock - born) / RAINBOW_SECONDS;
+          // The bands step up and down, like the classic rainbow cat.
+          const wave = Math.floor(id / 7) % 2 === 0 ? 0.5 : -0.5;
+          rainbow.forEach((color, band) => {
+            if (noise(id * 6 + band) > left * 2.2) return;
+            const offset = (band - 2.5) * 1.25 + wave;
+            context.fillStyle = color;
+            context.fillRect(
+              Math.round(x / pixel - Math.sin(angle) * offset - 0.5),
+              Math.round(y / pixel + Math.cos(angle) * offset - 0.5),
+              2,
+              2,
+            );
+          });
+        }
+      }
+      paintPuffs(context, pixel);
+    };
+
+    if (!isOpen.current) startOpening();
+    let before = performance.now();
+    let frame = requestAnimationFrame(function tick(now) {
+      const seconds = Math.min(0.05, Math.max(0, now - before) / 1000);
+      before = now;
+      clock += seconds;
+
+      puffs = puffs.filter(({ born, life }) => clock - born < life);
+      for (const puff of puffs) {
+        puff.x += puff.vx * seconds;
+        puff.y += puff.vy * seconds;
+        puff.vx *= 1 - 2.5 * seconds;
+        puff.vy *= 1 - 2.5 * seconds;
+      }
+
+      if (!isOpen.current) open(seconds, now);
+
+      flyers.current.forEach((cat, i) => {
+        if (!cat.isFree) return;
+        if (petted.current === i) {
+          cat.angle = 0;
+          draw(i, sitting(i, now));
+        } else {
+          fly(cat, seconds);
+          draw(i, Math.floor(now / 130 + i) % RUN_FRAMES);
+        }
+        cat.trail = cat.trail.filter(({ born }) => clock - born < RAINBOW_SECONDS);
+      });
+      paintSky();
+      frame = requestAnimationFrame(tick);
+    });
+
+    return () => {
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+      launch.current = () => {};
+      // Scrolled away in the middle of the opening: don't keep the page covered.
+      finishOpening();
+    };
+  }, [cats, isPlaying]);
+
+  const nameTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(nameTimer.current), []);
+
+  const pet = (i: number | null) => {
+    if (!isOpen.current && isPlaying) return;
+    window.clearTimeout(nameTimer.current);
+    // Its rainbow starts over when it takes off again.
+    if (i !== null && flyers.current[i]) flyers.current[i].trail = [];
+    petted.current = i;
+    setNamed(i);
+  };
+  const poke = (event: React.PointerEvent, i: number) => {
+    const takeOff = () => {
+      pet(null);
+      launch.current(i);
+    };
+    if (event.pointerType === "mouse") return takeOff();
+    // There is no hover on a touch screen, so the name comes first and the takeoff after.
+    pet(i);
+    nameTimer.current = window.setTimeout(takeOff, 1800);
+  };
+
+  return (
+    <div aria-hidden="true" className="cats" data-away={isAway || undefined}>
+      <canvas ref={coverRef} className="cat-cover" />
+      <canvas ref={skyRef} className="cat-rainbows" />
+      {cats.map(({ name, look }, i) => (
+        <div key={i} className="cat" data-named={named === i || undefined}>
+          {named === i && <NameTag name={name} />}
+          <div
+            ref={(element) => {
+              bodies.current[i] = element;
+            }}
+            className="cat-body"
+            onPointerEnter={(event) => event.pointerType === "mouse" && pet(i)}
+            onPointerLeave={(event) => event.pointerType === "mouse" && pet(null)}
+            onPointerDown={(event) => poke(event, i)}
+          >
+            <div className="cat-frame">
+              <CatStrip look={look} />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Sits above the cat, and moves over or below when it would leave the page. */
+function NameTag({ name }: { name: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const tag = ref.current;
+    const page = tag?.closest(".cats")?.getBoundingClientRect();
+    const cat = tag?.parentElement?.getBoundingClientRect();
+    if (!tag || !page || !cat) return;
+    const [half, space] = [tag.offsetWidth / 2, 8];
+    const middle = Math.min(Math.max(cat.left, page.left + half + space), page.right - half - space);
+    const isTooHigh = tag.getBoundingClientRect().top < page.top + space;
+    tag.style.transform = `translate(${middle - cat.left - half}px, ${isTooHigh ? "calc(100% + var(--pixel) * 22)" : "0"})`;
+  }, [name]);
+
+  return (
+    <span ref={ref} className="cat-name">
+      {name}
+    </span>
+  );
+}
