@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { type Sign, drawCloud, drawSign, drawSmoke } from "./cat-fight";
 import { type CatLook, FRAMES, FRAME_WIDTH, RUN_FRAMES } from "./cat-sprites";
 import { CatStrip } from "./cat-strip";
+import { noise } from "./noise";
 
 export type Cat = { name: string; look: CatLook };
 
@@ -15,6 +17,9 @@ type CatsProps = {
 
 type Point = { x: number; y: number };
 type Puff = Point & { vx: number; vy: number; born: number; life: number; size: number; color: string };
+/** Smoke, or a star or exclamation mark, knocked out of a fight. */
+type Dust = Omit<Puff, "color"> & { sign?: Sign };
+type Fight = Point & { pair: [Flyer, Flyer]; born: number; life: number; shed: number };
 
 type Flyer = Point & {
   /** Direction of travel. Together they are always 1 long. */
@@ -32,6 +37,10 @@ type Flyer = Point & {
   isFree: boolean;
   /** Has slipped behind the text and the keyboard. */
   isBehind: boolean;
+  /** Rolling around in a dust cloud with another cat. */
+  isFighting: boolean;
+  /** Won't get into another fight until this moment. */
+  truce: number;
   trail: (Point & { angle: number; born: number; id: number })[];
   trailLength: number;
 };
@@ -58,6 +67,12 @@ export const huddleSeconds = (count: number) => BEFORE_HELLO + count * HELLO + A
 export const TYPING_AFTER_TAKEOFF = 1.8;
 /** Turning speed of the spiral, in radians per second. */
 const TURN = 2.2;
+/** How long the cats leave each other alone after a fight, in seconds. Just enough to get away. */
+const TRUCE = 2;
+/** Two cats bump when their middles are this close, in cat pixels. About the size of a whole cat. */
+const BUMP = { x: 26, y: 17 };
+/** Drawings per second of a fight. Low, like a hand-drawn cartoon. */
+const FIGHT_RATE = 9;
 /** How much larger the cats are at the start. */
 const CLOSE_UP = 2;
 /** Matches --color-background. */
@@ -66,22 +81,18 @@ const DARK = [7, 12, 22];
 const random = (from: number, to: number) => from + Math.random() * (to - from);
 /** From -1 for the first cat to 1 for the last. */
 const leanOf = (i: number, count: number) => (count > 1 ? (2 * i) / (count - 1) - 1 : 0);
-/** The same number for the same input, so a rainbow crumbles instead of flickering. */
-const noise = (n: number) => {
-  const value = Math.sin(n * 127.1) * 43758.5453;
-  return value - Math.floor(value);
-};
-
 /**
  * The cats open the page: they introduce themselves in the middle of a dark screen
  * and spiral outward, wiping it away with their rainbows. After that they drift around in the
- * background like a DVD logo, bouncing off the edges. Hovering a cat stops it and
- * shows its name; clicking it sets off a big one. Movement is written straight to
+ * background like a DVD logo, bouncing off the edges. Two that bump into each other
+ * get into a cartoon fight. Hovering a cat stops it and shows its name; clicking it
+ * sets off a big one. Movement is written straight to
  * the page, never through React state.
  */
 export function Cats({ cats, isPlaying, isAway }: CatsProps) {
   const coverRef = useRef<HTMLCanvasElement>(null);
   const skyRef = useRef<HTMLCanvasElement>(null);
+  const fightsRef = useRef<HTMLCanvasElement>(null);
   const skipRef = useRef<HTMLParagraphElement>(null);
   const bodies = useRef<(HTMLDivElement | null)[]>([]);
   const labels = useRef<(HTMLSpanElement | null)[]>([]);
@@ -96,17 +107,19 @@ export function Cats({ cats, isPlaying, isAway }: CatsProps) {
   useEffect(() => {
     const cover = coverRef.current;
     const sky = skyRef.current;
+    const ring = fightsRef.current;
     const coverContext = cover?.getContext("2d");
     const context = sky?.getContext("2d");
-    if (!cover || !sky || !coverContext || !context) return;
+    const ringContext = ring?.getContext("2d");
+    if (!cover || !sky || !ring || !coverContext || !context || !ringContext) return;
 
     let [width, height, pixel] = [0, 0, 2];
     const measure = () => {
       width = sky.offsetWidth;
       height = sky.offsetHeight;
       pixel = (bodies.current[0]?.offsetWidth ?? FRAME_WIDTH * 2) / FRAME_WIDTH;
-      sky.width = Math.ceil(width / pixel);
-      sky.height = Math.ceil(height / pixel);
+      sky.width = ring.width = Math.ceil(width / pixel);
+      sky.height = ring.height = Math.ceil(height / pixel);
     };
     /** Keeps a point far enough from the edges for a whole cat to fit. */
     const margin = () => ({ x: pixel * 13, y: pixel * 9 });
@@ -119,6 +132,7 @@ export function Cats({ cats, isPlaying, isAway }: CatsProps) {
       const holder = body.parentElement!;
       holder.style.transform = `translate3d(${cat.x}px, ${cat.y}px, 0)`;
       holder.toggleAttribute("data-behind", cat.isBehind);
+      holder.toggleAttribute("data-fighting", cat.isFighting);
       body.style.transform = `rotate(${cat.angle}rad) scale(${cat.facing * cat.scale}, ${cat.scale})`;
       strip.style.transform = `translateX(${(-100 * frame) / FRAMES}%)`;
     };
@@ -151,12 +165,20 @@ export function Cats({ cats, isPlaying, isAway }: CatsProps) {
           angle: 0,
           isFree: isOpen.current,
           isBehind: true,
+          isFighting: false,
+          truce: 0,
           trail: [],
           trailLength: 0,
         };
         setCourse(cat, i % 2 === 0 ? 1 : -1, i % 4 < 2 ? -1 : 1);
         return cat;
       });
+    }
+    // Fights and the clock start over, for example after scrolling back up.
+    for (const cat of flyers.current) {
+      cat.isFighting = false;
+      cat.truce = 0;
+      cat.trail = [];
     }
     if (isPlaying || isOpen.current) cats.forEach((_, i) => draw(i, RUN_FRAMES));
 
@@ -174,8 +196,9 @@ export function Cats({ cats, isPlaying, isAway }: CatsProps) {
     if (!isPlaying) return () => resize.disconnect();
 
     let puffs: Puff[] = [];
+    let dust: Dust[] = [];
+    let fights: Fight[] = [];
     let clock = 0;
-    flyers.current.forEach((cat) => (cat.trail = []));
 
     /** Where the rainbow comes out. */
     const rear = ({ x, y, angle, facing, scale }: Flyer) => ({
@@ -453,6 +476,119 @@ export function Cats({ cats, isPlaying, isAway }: CatsProps) {
       }
     };
 
+    // --- Fighting ---
+
+    /** Knocks something out of the cloud, in any direction. */
+    const knock = ({ x, y }: Point, amount: number, force: number, sign?: Sign) => {
+      for (let i = 0; i < amount; i++) {
+        const direction = random(0, 2 * Math.PI);
+        const [across, down] = [Math.cos(direction), Math.sin(direction)];
+        const speed = random(0.5, 1) * force;
+        dust.push({
+          x: x + across * pixel * 12,
+          y: y + down * pixel * 10,
+          vx: across * speed,
+          vy: down * speed,
+          born: clock,
+          life: random(0.5, 0.9),
+          size: random(3, 5.5),
+          sign,
+        });
+      }
+    };
+
+    const startFights = () => {
+      const isReady = (cat: Flyer, i: number) =>
+        cat.isFree && cat.isBehind && !cat.isFighting && cat.truce <= clock && petted.current !== i;
+      flyers.current.forEach((cat, i) => {
+        const other = flyers.current.find(
+          (other, j) =>
+            j > i &&
+            isReady(cat, i) &&
+            isReady(other, j) &&
+            Math.abs(cat.x - other.x) < BUMP.x * pixel &&
+            Math.abs(cat.y - other.y) < BUMP.y * pixel,
+        );
+        if (!other) return;
+        cat.isFighting = other.isFighting = true;
+        const fight: Fight = {
+          x: (cat.x + other.x) / 2,
+          y: (cat.y + other.y) / 2,
+          pair: [cat, other],
+          born: clock,
+          // Longer than RAINBOW_SECONDS, so their old rainbows are gone when they take off again.
+          life: random(2, 2.8),
+          shed: 0,
+        };
+        fights.push(fight);
+        knock(fight, 4, 150, "star");
+      });
+    };
+
+    const brawl = (fight: Fight) => {
+      const age = clock - fight.born;
+      // The whole cloud stays on the page.
+      const room = pixel * 18;
+      fight.x = Math.min(Math.max(fight.x, room), width - room);
+      fight.y = Math.min(Math.max(fight.y, room), height - room);
+
+      if (age >= fight.life) {
+        // Flung out on opposite sides.
+        const side = Math.random() < 0.5 ? 1 : -1;
+        const up = Math.random() < 0.5 ? 1 : -1;
+        fight.pair.forEach((cat, i) => {
+          const way = i === 0 ? 1 : -1;
+          cat.isFighting = false;
+          cat.truce = clock + TRUCE;
+          cat.boost = 4;
+          setCourse(cat, side * way, up * way);
+          cat.x = fight.x + cat.dx * pixel * 10;
+          cat.y = fight.y + cat.dy * pixel * 10;
+          cat.facing = cat.dx > 0 ? 1 : -1;
+          cat.angle = 0;
+          toot(cat, 14, 180);
+        });
+        knock(fight, 14, 130);
+        knock(fight, 5, 220, "star");
+        return;
+      }
+
+      // A new pose for every drawing: somewhere around the cloud, with the head or the tail out.
+      const step = Math.floor(age * FIGHT_RATE);
+      fight.pair.forEach((cat, i) => {
+        const chance = noise(step * 2 + i + fight.born);
+        const direction = step * 1.9 + i * Math.PI + chance;
+        const reach = pixel * (8 + chance * 4);
+        cat.x = fight.x + Math.cos(direction) * reach;
+        cat.y = fight.y + Math.sin(direction) * reach;
+        cat.facing = chance < 0.7 ? 1 : -1;
+        cat.angle = direction;
+      });
+      if (step > fight.shed) {
+        fight.shed = step;
+        knock(fight, 1, 70);
+        if (step % 2 === 0) knock(fight, 1, 130, step % 6 === 0 ? "bang" : "star");
+      }
+    };
+
+    const paintFights = () => {
+      ringContext.clearRect(0, 0, ring.width, ring.height);
+      for (const { x, y, born, life, size, sign } of dust) {
+        const left = 1 - (clock - born) / life;
+        if (!sign) drawSmoke(ringContext, x / pixel, y / pixel, size * left);
+        // Blinks a few times before it's gone.
+        else if (left > 0.35 || Math.floor(left * 20) % 2 === 0) {
+          drawSign(ringContext, x / pixel, y / pixel, sign, sign === "star" ? "#dec41c" : "#ff6b5e");
+        }
+      }
+      for (const { x, y, born } of fights) {
+        const age = clock - born;
+        // Puffs up a bit too far, and then settles.
+        const size = age < 0.15 ? 0.3 + (age / 0.15) * 0.9 : Math.max(1, 1.2 - (age - 0.15));
+        drawCloud(ringContext, x / pixel, y / pixel, size, Math.floor(age * FIGHT_RATE));
+      }
+    };
+
     /**
      * Moves the cats to the background once the page is open. Any that are in front of
      * the text or the keyboard at that moment fade out first, so they don't blink away.
@@ -520,7 +656,8 @@ export function Cats({ cats, isPlaying, isAway }: CatsProps) {
       clock += seconds;
 
       puffs = puffs.filter(({ born, life }) => clock - born < life);
-      for (const puff of puffs) {
+      dust = dust.filter(({ born, life }) => clock - born < life);
+      for (const puff of [...puffs, ...dust]) {
         puff.x += puff.vx * seconds;
         puff.y += puff.vy * seconds;
         puff.vx *= 1 - 2.5 * seconds;
@@ -529,11 +666,17 @@ export function Cats({ cats, isPlaying, isAway }: CatsProps) {
 
       if (!isOpen.current) open(seconds, now);
 
+      startFights();
+      fights.forEach(brawl);
+      fights = fights.filter(({ pair }) => pair[0].isFighting);
+
       flyers.current.forEach((cat, i) => {
         if (!cat.isFree) return;
         if (petted.current === i) {
           cat.angle = 0;
           draw(i, sitting(i, now));
+        } else if (cat.isFighting) {
+          draw(i, Math.floor(now / 60 + i) % RUN_FRAMES);
         } else {
           fly(cat, seconds);
           draw(i, Math.floor(now / 130 + i) % RUN_FRAMES);
@@ -541,6 +684,7 @@ export function Cats({ cats, isPlaying, isAway }: CatsProps) {
         cat.trail = cat.trail.filter(({ born }) => clock - born < RAINBOW_SECONDS);
       });
       paintSky();
+      paintFights();
       frame = requestAnimationFrame(tick);
     });
 
@@ -625,6 +769,8 @@ export function Cats({ cats, isPlaying, isAway }: CatsProps) {
           </div>
         </div>
       ))}
+      {/* After the cats, so the clouds cover them. */}
+      <canvas ref={fightsRef} className="cat-fights" />
     </div>
   );
 }
