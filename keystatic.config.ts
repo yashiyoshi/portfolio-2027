@@ -1,16 +1,19 @@
 import { collection, config, fields, singleton } from "@keystatic/core";
 import { catLooks } from "./components/landing/cat-sprites";
-import { interestIcons, serviceIcons, socialPlatforms, toOptions } from "./lib/icons";
+import { serviceIcons, socialPlatforms, toOptions } from "./lib/icons";
 import { toolLogos } from "./lib/logos";
 
 const repo = process.env.NEXT_PUBLIC_KEYSTATIC_GITHUB_REPO;
 
 const textList = (label: string, itemName: string, description?: string) =>
-  fields.array(fields.text({ label: itemName, validation: { isRequired: true } }), {
-    label,
-    description,
-    itemLabel: (props) => props.value || `New ${itemName.toLowerCase()}`,
-  });
+  fields.array(
+    fields.text({ label: itemName, validation: { isRequired: true } }),
+    {
+      label,
+      description,
+      itemLabel: (props) => props.value || `New ${itemName.toLowerCase()}`,
+    },
+  );
 
 export default config({
   // Local: saves straight to the files in content/. Production: commits to GitHub.
@@ -23,7 +26,17 @@ export default config({
   ui: {
     brand: { name: "Portfolio" },
     navigation: {
-      "Page content": ["profile", "tools", "cats", "about", "interests", "services", "experience", "projects", "contact"],
+      "Page content": [
+        "profile",
+        "tools",
+        "cats",
+        "about",
+        "brands",
+        "services",
+        "experience",
+        "projects",
+        "contact",
+      ],
       Settings: ["settings"],
     },
   },
@@ -36,10 +49,15 @@ export default config({
         name: fields.text({ label: "Name", validation: { isRequired: true } }),
         greeting: fields.text({
           label: "Greeting",
-          description: "Typed out on the landing page, followed by your first name.",
+          description:
+            "Typed out on the landing page, followed by your first name.",
           defaultValue: "Hey, I'm",
         }),
-        titles: textList("Titles", "Title", "Shown under your name, one per line."),
+        titles: textList(
+          "Titles",
+          "Title",
+          "Shown under your name, one per line.",
+        ),
         offer: fields.text({
           label: "Offer",
           description: "One sentence on what you can do for a client.",
@@ -47,38 +65,49 @@ export default config({
         }),
         buttonLabel: fields.text({
           label: "Main button label",
-          description: "Also shown under your services. Leave empty to hide both.",
+          description:
+            "Also shown under your services. Leave empty to hide both.",
         }),
         buttonLink: fields.text({
           label: "Main button link",
-          description: "#contact jumps to the contact section. A full web address works too.",
+          description:
+            "#contact jumps to the contact section. A full web address works too.",
           defaultValue: "#contact",
         }),
         workButtonLabel: fields.text({
           label: "Work button label",
-          description: "The second landing page button. It jumps to your projects. Leave empty to hide it.",
+          description:
+            "The second landing page button. It jumps to your projects. Leave empty to hide it.",
           defaultValue: "See my work",
         }),
         tagline: fields.text({
           label: "Tagline",
-          description: "Optional extra line under the button. Leave empty to hide it.",
+          description:
+            "Optional extra line under the button. Leave empty to hide it.",
           multiline: true,
         }),
         available: fields.checkbox({
           label: "Available for work",
-          description: "Ticked shows the green label, unticked shows the red one.",
+          description:
+            "Ticked shows the green label, unticked shows the red one.",
           defaultValue: true,
         }),
         availableLabel: fields.text({ label: "Available label" }),
         unavailableLabel: fields.text({ label: "Unavailable label" }),
-        positions: textList("Current positions", "Position", "Shown under your status."),
+        positions: textList(
+          "Current positions",
+          "Position",
+          "Shown under your status.",
+        ),
         nowText: fields.text({
           label: "Now",
-          description: 'What you\'re busy with, such as "Currently building: ...". Leave empty to hide it.',
+          description:
+            'What you\'re busy with, such as "Currently building: ...". Leave empty to hide it.',
         }),
         nowDate: fields.date({
           label: "Now: date",
-          description: "When you last updated the line above. Shown as month and year.",
+          description:
+            "When you last updated the line above. Shown as month and year.",
         }),
       },
     }),
@@ -89,16 +118,24 @@ export default config({
       schema: {
         items: fields.array(
           fields.object({
-            name: fields.text({ label: "Name", validation: { isRequired: true } }),
+            name: fields.text({
+              label: "Name",
+              validation: { isRequired: true },
+            }),
             logo: fields.select({
               label: "Logo",
-              description: "Not listed? Pick the first option and upload an image below, or leave the name as text.",
-              options: [{ value: "none", label: "No logo from this list" }, ...toOptions(toolLogos)],
+              description:
+                "Not listed? Pick the first option and upload an image below, or leave the name as text.",
+              options: [
+                { value: "none", label: "No logo from this list" },
+                ...toOptions(toolLogos),
+              ],
               defaultValue: "none",
             }),
             image: fields.image({
               label: "Your own logo image",
-              description: "Used instead of the logo above. A square PNG or SVG with a transparent background works best.",
+              description:
+                "Used instead of the logo above. A square PNG or SVG with a transparent background works best.",
               directory: "public/images/tools",
               publicPath: "/images/tools/",
             }),
@@ -124,18 +161,26 @@ export default config({
         }),
         directoryLabel: fields.text({
           label: "Cat directory: button name",
-          description: "Shown when hovering over the cat face, and read out to people who can't see it.",
+          description:
+            "Shown when hovering over the cat face, and read out to people who can't see it.",
           defaultValue: "Cat directory",
         }),
         directoryTitle: fields.text({
           label: "Cat directory: question",
-          description: "The heading of the pop-up that asks before leaving the page.",
+          description:
+            "The heading of the pop-up that asks before leaving the page.",
           defaultValue: "You're about to visit the cat directory",
         }),
-        directoryText: fields.text({ label: "Cat directory: text under the question", multiline: true }),
+        directoryText: fields.text({
+          label: "Cat directory: text under the question",
+          multiline: true,
+        }),
         items: fields.array(
           fields.object({
-            name: fields.text({ label: "Name", validation: { isRequired: true } }),
+            name: fields.text({
+              label: "Name",
+              validation: { isRequired: true },
+            }),
             look: fields.select({
               label: "Look",
               options: Object.entries(catLooks).map(([value, { label }]) => ({
@@ -146,10 +191,14 @@ export default config({
             }),
             section: fields.select({
               label: "Where it chills",
-              description: "The section it sits in further down the page. Cats can share one. They all show up in Contact.",
+              description:
+                "The section it sits in further down the page. Cats can share one. They all show up in Contact.",
               options: [
-                { value: "none", label: "Only on the landing page and in Contact" },
-                { value: "about", label: "About (next to Interests)" },
+                {
+                  value: "none",
+                  label: "Only on the landing page and in Contact",
+                },
+                { value: "about", label: "About (next to Worked with)" },
                 { value: "services", label: "Services" },
                 { value: "experience", label: "Experience" },
                 { value: "caseStudies", label: "Case studies" },
@@ -159,13 +208,15 @@ export default config({
             }),
             line: fields.text({
               label: "What it says",
-              description: "One or two short sentences for its speech bubble. Leave it empty for a quiet cat.",
+              description:
+                "One or two short sentences for its speech bubble. Leave it empty for a quiet cat.",
               multiline: true,
             }),
           }),
           {
             label: "Cats",
-            description: "They uncover the landing page, then drift around behind it. Leave it empty for a cat-free page.",
+            description:
+              "They uncover the landing page, then drift around behind it. Leave it empty for a cat-free page.",
             itemLabel: (props) => props.fields.name.value || "New cat",
           },
         ),
@@ -181,23 +232,40 @@ export default config({
       },
     }),
 
-    interests: singleton({
-      label: "Interests",
-      path: "content/interests",
+    brands: singleton({
+      label: "Worked with",
+      path: "content/brands",
       schema: {
         items: fields.array(
           fields.object({
-            label: fields.text({ label: "Label", validation: { isRequired: true } }),
-            icon: fields.select({
-              label: "Icon",
-              options: toOptions(interestIcons),
-              defaultValue: "star",
+            name: fields.text({
+              label: "Name",
+              validation: { isRequired: true },
+            }),
+            logo: fields.image({
+              label: "Logo",
+              description:
+                "A wide PNG, WebP or SVG with a transparent background. It shows in one color until hovered.",
+              directory: "public/images/brands",
+              publicPath: "/images/brands/",
+              validation: { isRequired: true },
+            }),
+            about: fields.text({
+              label: "What they are",
+              description:
+                "One short line, shown when someone hovers the logo.",
+            }),
+            role: fields.text({
+              label: "Your role",
+              description:
+                "Optional. Shown under that line, for example Project manager.",
             }),
           }),
           {
-            label: "Interests",
-            description: "The scrolling row under your intro. Leave it empty to hide it.",
-            itemLabel: (props) => props.fields.label.value || "New interest",
+            label: "Brands",
+            description:
+              "The scrolling logo row in About. Leave it empty to hide it.",
+            itemLabel: (props) => props.fields.name.value || "New brand",
           },
         ),
       },
@@ -207,14 +275,21 @@ export default config({
       label: "Contact",
       path: "content/contact",
       schema: {
-        heading: fields.text({ label: "Heading", validation: { isRequired: true } }),
+        heading: fields.text({
+          label: "Heading",
+          validation: { isRequired: true },
+        }),
         subheading: fields.text({ label: "Subheading" }),
         body: fields.text({ label: "Body", multiline: true }),
         email: fields.text({
           label: "Email",
-          description: "Shown on the page. Messages from the form are sent here too.",
+          description:
+            "Shown on the page. Messages from the form are sent here too.",
         }),
-        formButton: fields.text({ label: "Form: button label", defaultValue: "Send message" }),
+        formButton: fields.text({
+          label: "Form: button label",
+          defaultValue: "Send message",
+        }),
         formSuccess: fields.text({
           label: "Form: message after sending",
           defaultValue: "Thanks! Your message is on its way.",
@@ -222,7 +297,8 @@ export default config({
         formError: fields.text({
           label: "Form: message when sending fails",
           description: "Your email address is shown right after this.",
-          defaultValue: "Sorry, your message couldn't be sent. Please email me instead:",
+          defaultValue:
+            "Sorry, your message couldn't be sent. Please email me instead:",
         }),
         socials: fields.array(
           fields.object({
@@ -235,7 +311,8 @@ export default config({
           }),
           {
             label: "Social links",
-            itemLabel: (props) => socialPlatforms[props.fields.platform.value].label,
+            itemLabel: (props) =>
+              socialPlatforms[props.fields.platform.value].label,
           },
         ),
       },
@@ -252,7 +329,8 @@ export default config({
         }),
         description: fields.text({
           label: "Page description",
-          description: "Shown in search results and link previews. Aim for under 160 characters.",
+          description:
+            "Shown in search results and link previews. Aim for under 160 characters.",
           multiline: true,
         }),
         socialImage: fields.image({
@@ -283,28 +361,41 @@ export default config({
         }),
         published: fields.checkbox({
           label: "Published",
-          description: "Untick to hide this service. With none published, the whole section is hidden.",
+          description:
+            "Untick to hide this service. With none published, the whole section is hidden.",
           defaultValue: false,
         }),
         order: fields.integer({
           label: "Order",
-          description: "Lower numbers come first. The first service is shown bigger.",
+          description:
+            "Lower numbers come first. The first service is shown bigger.",
           defaultValue: 0,
           validation: { isRequired: true },
         }),
         summary: fields.text({ label: "Summary", multiline: true }),
         included: fields.array(
           fields.object({
-            label: fields.text({ label: "Label", validation: { isRequired: true } }),
-            icon: fields.select({ label: "Icon", options: toOptions(serviceIcons), defaultValue: "star" }),
+            label: fields.text({
+              label: "Label",
+              validation: { isRequired: true },
+            }),
+            icon: fields.select({
+              label: "Icon",
+              options: toOptions(serviceIcons),
+              defaultValue: "star",
+            }),
           }),
           {
             label: "What's included",
-            description: "Shown as icons. Keep labels to one to three words. Four per service looks best.",
+            description:
+              "Shown as icons. Keep labels to one to three words. Four per service looks best.",
             itemLabel: (props) => props.fields.label.value || "New item",
           },
         ),
-        audience: fields.text({ label: "Who it's for", description: "A few words, such as: Small business owners." }),
+        audience: fields.text({
+          label: "Who it's for",
+          description: "A few words, such as: Small business owners.",
+        }),
       },
     }),
 
@@ -318,7 +409,8 @@ export default config({
           name: { label: "Title", validation: { isRequired: true } },
           slug: {
             label: "File name",
-            description: "Not shown on the site. If it's already taken, add the company name.",
+            description:
+              "Not shown on the site. If it's already taken, add the company name.",
           },
         }),
         company: fields.text({ label: "Company" }),
@@ -330,10 +422,15 @@ export default config({
         }),
         endDate: fields.date({
           label: "End date",
-          description: "Leave empty if you still work here. It shows as PRESENT.",
+          description:
+            "Leave empty if you still work here. It shows as PRESENT.",
         }),
         description: fields.text({ label: "Description", multiline: true }),
-        highlights: textList("Highlights", "Highlight", "Optional bullet points under the description."),
+        highlights: textList(
+          "Highlights",
+          "Highlight",
+          "Optional bullet points under the description.",
+        ),
         skills: textList("Skills", "Skill"),
       },
     }),
@@ -346,7 +443,10 @@ export default config({
       schema: {
         title: fields.slug({
           name: { label: "Title", validation: { isRequired: true } },
-          slug: { label: "Slug", description: "Will be used in the project's web address." },
+          slug: {
+            label: "Slug",
+            description: "Will be used in the project's web address.",
+          },
         }),
         published: fields.checkbox({
           label: "Published",
@@ -383,12 +483,13 @@ export default config({
         }),
         metricLabel: fields.text({
           label: "What the number means",
-          description: 'A few words under the number, such as "lower cost per enquiry".',
+          description:
+            'A few words under the number, such as "lower cost per enquiry".',
         }),
         category: fields.text({
           label: "Category",
           description:
-            "A few words on what it is. Side projects show it under the title, such as \"Online store\". Case studies show it as a pill.",
+            'A few words on what it is. Side projects show it under the title, such as "Online store". Case studies show it as a pill.',
         }),
         cover: fields.image({
           label: "Cover image",
@@ -413,8 +514,14 @@ export default config({
             "Shown in the project's details panel. Empty ones are hidden.",
           multiline: true,
         }),
-        whatIDid: fields.text({ label: "Case study: what I did", multiline: true }),
-        result: fields.text({ label: "Case study: the result", multiline: true }),
+        whatIDid: fields.text({
+          label: "Case study: what I did",
+          multiline: true,
+        }),
+        result: fields.text({
+          label: "Case study: the result",
+          multiline: true,
+        }),
         role: fields.text({
           label: "Your role",
           description: "Not shown on the site yet.",

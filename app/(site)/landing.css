@@ -1009,3 +1009,54 @@
     transform: translateY(0.22rem);
   }
 }
+
+/* --- The "Worked with" logos (components/brands.tsx) --- */
+
+.brand-color,
+.brand-mono {
+  transition: opacity 0.3s;
+}
+.brand-color {
+  opacity: 0;
+}
+.brand[data-active] .brand-color {
+  opacity: 1;
+}
+.brand[data-active] .brand-mono {
+  opacity: 0;
+}
+/*
+ * In the cats' name-tag style. It sits outside the scrolling strip, so the faded
+ * edges don't cut it off, and stays inside the column near the ends.
+ */
+.brand-tip {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: clamp(7.5rem, var(--x), calc(100% - 7.5rem));
+  z-index: 2;
+  width: max-content;
+  max-width: 15rem;
+  padding: 0.35rem 0.6rem;
+  background: var(--color-background);
+  box-shadow:
+    3px 0 0 var(--color-heading),
+    -3px 0 0 var(--color-heading),
+    0 3px 0 var(--color-heading),
+    0 -3px 0 var(--color-heading);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  text-wrap: pretty;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .brand-tip {
+    animation: brand-tip 0.14s ease-out;
+  }
+}
+@keyframes brand-tip {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(6px) scale(0.95);
+  }
+}

@@ -5,7 +5,7 @@ const reader = createReader(process.cwd(), keystaticConfig);
 
 export const getProfile = () => reader.singletons.profile.readOrThrow();
 export const getAbout = () => reader.singletons.about.readOrThrow();
-export const getInterests = async () => (await reader.singletons.interests.readOrThrow()).items;
+export const getBrands = async () => (await reader.singletons.brands.readOrThrow()).items;
 export const getTools = async () => (await reader.singletons.tools.readOrThrow()).items;
 export const getCats = () => reader.singletons.cats.readOrThrow();
 export const getContact = () => reader.singletons.contact.readOrThrow();

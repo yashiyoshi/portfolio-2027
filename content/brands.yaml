@@ -1,0 +1,19 @@
+items:
+  - name: Mugna Tech
+    logo: /images/brands/mugna-tech.svg
+    about: Software company in the Philippines building web, mobile and AI apps.
+    role: Project manager
+  - name: Central Coast Scalp
+    logo: /images/brands/central-coast-scalp.webp
+    about: Scalp micropigmentation clinic on the Central Coast, NSW.
+  - name: Whip'd The Salon
+    logo: /images/brands/whipd.png
+    about: Lash, brow and cosmetic tattooing salon in Tuggerah, NSW.
+  - name: Chi Boards
+    logo: /images/brands/chi-boards.png
+    about: Online store for mechanical keyboards and parts in the Philippines.
+    role: Business owner
+  - name: SAMAHAN SysDev
+    logo: /images/brands/sysdev.png
+    about: Student software development team at Ateneo de Davao University.
+    role: Front-end developer

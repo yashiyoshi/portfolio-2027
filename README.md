@@ -16,7 +16,7 @@ Saving writes to the files in `content/` and `public/images/`. The live site cha
 | The logos on the landing page keyboard | Tools and logos |
 | The cats on the landing page, their names, looks and what they say, and the cat directory link | Cats |
 | The intro text | About |
-| The scrolling row of interests | Interests |
+| The scrolling row of brand logos and what each one is | Worked with |
 | What you offer clients and its icons (hide one by unticking Published) | Services |
 | Jobs (sorted by date for you) | Experience |
 | Projects and their case studies (hide one by unticking Published) | Projects |

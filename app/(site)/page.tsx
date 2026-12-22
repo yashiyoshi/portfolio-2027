@@ -1,9 +1,9 @@
 import { Arrive } from "@/components/arrive";
+import { Brands } from "@/components/brands";
 import { CaseStudies } from "@/components/case-studies";
 import { Contact } from "@/components/contact";
 import { Experience } from "@/components/experience";
 import { Footer } from "@/components/footer";
-import { Interests } from "@/components/interests";
 import { Landing } from "@/components/landing/landing";
 import { MainButton } from "@/components/main-button";
 import { MonthYear } from "@/components/month-year";
@@ -16,10 +16,10 @@ import { SocialLinks } from "@/components/social-links";
 import { Words } from "@/components/words";
 import {
   getAbout,
+  getBrands,
   getCats,
   getContact,
   getExperience,
-  getInterests,
   getProfile,
   getProjects,
   getServices,
@@ -32,10 +32,10 @@ import { isContactFormEnabled } from "@/lib/contact-config";
 const order = (i: number) => ({ "--i": i }) as React.CSSProperties;
 
 export default async function Page() {
-  const [profile, about, interests, services, experience, projects, contact, settings, tools, cats] = await Promise.all([
+  const [profile, about, brands, services, experience, projects, contact, settings, tools, cats] = await Promise.all([
     getProfile(),
     getAbout(),
-    getInterests(),
+    getBrands(),
     getServices(),
     getExperience(),
     getProjects(),
@@ -146,8 +146,8 @@ export default async function Page() {
                 </p>
               </div>
               <div className="fade-exit">
-                <div className="enter" style={order(11)}>
-                  <Interests items={interests} cats={catsIn("about")} />
+                <div className="enter" style={order(10)}>
+                  <Brands items={brands} cats={catsIn("about")} />
                 </div>
               </div>
             </section>
