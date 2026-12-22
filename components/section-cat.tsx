@@ -1,3 +1,4 @@
+import { CatBubble } from "./cat-bubble";
 import type { CatLook } from "./landing/cat-sprites";
 import { CatStrip } from "./landing/cat-strip";
 
@@ -19,13 +20,16 @@ export function WithCats({ children, cats }: WithCatsProps) {
       <div className="with-cat-row">
         <div className="with-cat-heading">{children}</div>
         {talking.length > 0 && (
-          <div className="cat-bubble">
+          <CatBubble>
             {talking.map(({ name, line }) => (
               <p key={name}>
-                <span className="text-highlight font-mono font-semibold">{name}:</span> {line}
+                <span className="text-highlight font-mono font-semibold">
+                  {name}:
+                </span>{" "}
+                {line}
               </p>
             ))}
-          </div>
+          </CatBubble>
         )}
         <div aria-hidden="true" className="with-cat-cats">
           {cats.map(({ name, look }) => (
@@ -40,13 +44,25 @@ export function WithCats({ children, cats }: WithCatsProps) {
 }
 
 /** Everyone together: every other cat strikes its pose, the rest sit. Hovering one shows its name. */
-export function CatLineup({ cats }: { cats: readonly Pick<SittingCat, "name" | "look">[] }) {
+export function CatLineup({
+  cats,
+}: {
+  cats: readonly Pick<SittingCat, "name" | "look">[];
+}) {
   return (
-    <ul aria-label="The cats" className="cat-lineup" style={{ "--cats": cats.length } as React.CSSProperties}>
+    <ul
+      aria-label="The cats"
+      className="cat-lineup"
+      style={{ "--cats": cats.length } as React.CSSProperties}
+    >
       {cats.map(({ name, look }, i) => (
         <li key={i}>
           <span className="cat-name">{name}</span>
-          <div aria-hidden="true" className="cat-chilling" data-posing={i % 2 === 0 || undefined}>
+          <div
+            aria-hidden="true"
+            className="cat-chilling"
+            data-posing={i % 2 === 0 || undefined}
+          >
             <CatStrip look={look} />
           </div>
         </li>

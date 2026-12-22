@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type SittingCat, WithCats } from "./section-cat";
 
 type Brand = { name: string; logo: string; about: string; role: string };
@@ -21,7 +21,7 @@ function Row({ items, isCopy = false, active, onShow, onHide }: RowProps) {
   return (
     <ul
       aria-hidden={isCopy || undefined}
-      className={`motion-safe:animate-marquee flex items-center group-focus-within:[animation-play-state:paused] group-hover:[animation-play-state:paused] motion-safe:min-w-full motion-safe:shrink-0 motion-safe:justify-around motion-reduce:flex-wrap motion-reduce:gap-y-4 ${
+      className={`motion-safe:animate-marquee flex items-center group-hover:[animation-play-state:paused] group-data-paused:[animation-play-state:paused] motion-safe:min-w-full motion-safe:shrink-0 motion-safe:justify-around motion-reduce:flex-wrap motion-reduce:gap-y-4 ${
         isCopy ? "motion-reduce:hidden" : ""
       }`}
     >
@@ -37,7 +37,10 @@ function Row({ items, isCopy = false, active, onShow, onHide }: RowProps) {
             aria-describedby={!isCopy && active === i ? "brand-tip" : undefined}
             className="relative block cursor-default"
             onPointerEnter={(event) => onShow(i, isCopy, event.currentTarget)}
-            onPointerLeave={onHide}
+            // A tap leaves the bubble up until the next tap elsewhere.
+            onPointerLeave={(event) =>
+              event.pointerType === "mouse" && onHide()
+            }
             onFocus={(event) => onShow(i, isCopy, event.currentTarget)}
             onBlur={onHide}
             onClick={(event) => onShow(i, isCopy, event.currentTarget)}
@@ -45,7 +48,11 @@ function Row({ items, isCopy = false, active, onShow, onHide }: RowProps) {
             {/* The real logo sets the size and fades in on hover; until then a one-color copy shows. */}
             {/* Wide wordmarks and square marks fit the same box, so they look about the same size. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={logo} alt={name} className="brand-color block max-h-10 max-w-34" />
+            <img
+              src={logo}
+              alt={name}
+              className="brand-color block max-h-10 max-w-34"
+            />
             <span
               aria-hidden="true"
               className="brand-mono bg-muted absolute inset-0"
@@ -77,8 +84,6 @@ export function Brands({
   const stripRef = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<Tip | null>(null);
 
-  if (items.length === 0) return null;
-
   const show = (index: number, isCopy: boolean, logo: HTMLElement) => {
     const strip = stripRef.current;
     if (!strip) return;
@@ -92,6 +97,19 @@ export function Brands({
   };
   const hide = () => setTip(null);
   const shown = tip && items[tip.index];
+
+  // Phones don't always move focus on a tap, so a tap anywhere else closes the bubble.
+  useEffect(() => {
+    if (!tip) return;
+    const close = (event: PointerEvent) => {
+      if (!(event.target instanceof Element) || !event.target.closest(".brand"))
+        setTip(null);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [tip]);
+
+  if (items.length === 0) return null;
 
   return (
     <div className="mt-10">
@@ -114,6 +132,7 @@ export function Brands({
           </div>
         )}
         <div
+          data-paused={tip ? "" : undefined}
           className="group motion-safe:fade-edges flex overflow-hidden py-1"
           style={
             {

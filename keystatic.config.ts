@@ -159,6 +159,12 @@ export default config({
           description:
             "Where the cat face in the top right corner goes, such as /cats. Leave it empty to hide the button.",
         }),
+        directoryOpen: fields.checkbox({
+          label: "Cat directory: open",
+          description:
+            "Untick while the directory isn't live yet. The cat face still shows, but its \"Take me there\" button is greyed out and says it's coming soon.",
+          defaultValue: false,
+        }),
         directoryLabel: fields.text({
           label: "Cat directory: button name",
           description:

@@ -41,6 +41,7 @@ export function Landing({ profile, tools, cats, projects, experience }: LandingP
           cats.directoryLink && (
             <CatDirectory
               href={cats.directoryLink}
+              isOpen={cats.directoryOpen}
               label={cats.directoryLabel || "Cat directory"}
               title={cats.directoryTitle || cats.directoryLabel || "Cat directory"}
               text={cats.directoryText}

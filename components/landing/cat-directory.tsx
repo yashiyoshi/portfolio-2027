@@ -5,13 +5,21 @@ import { useId, useRef } from "react";
 type CatDirectoryProps = {
   /** Where the directory lives, such as /cats. */
   href: string;
+  /** Off until the directory is live: the button to go there is greyed out. */
+  isOpen: boolean;
   label: string;
   title: string;
   text: string;
 };
 
 /** A cat face in the corner of the landing page. Asks first, then goes to the cat directory. */
-export function CatDirectory({ href, label, title, text }: CatDirectoryProps) {
+export function CatDirectory({
+  href,
+  isOpen,
+  label,
+  title,
+  text,
+}: CatDirectoryProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const id = useId();
   const close = () => dialogRef.current?.close();
@@ -41,20 +49,37 @@ export function CatDirectory({ href, label, title, text }: CatDirectoryProps) {
       >
         <div className="cat-dialog-content">
           <CatFace />
-          <h2 id={`${id}-title`} className="text-heading mt-4 text-xl font-semibold tracking-tight text-balance">
+          <h2
+            id={`${id}-title`}
+            className="text-heading mt-4 text-xl font-semibold tracking-tight text-balance"
+          >
             {title}
           </h2>
           {text && (
-            <p id={`${id}-text`} className="mt-2 text-sm leading-relaxed text-pretty whitespace-pre-line">
+            <p
+              id={`${id}-text`}
+              className="mt-2 text-sm leading-relaxed text-pretty whitespace-pre-line"
+            >
               {text}
             </p>
           )}
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            {/* A plain link, because the directory is a separate project on the same domain. */}
-            <a href={href} className="key-button" onClick={close}>
-              Take me there
-            </a>
-            <button type="button" data-secondary className="key-button" onClick={close}>
+            {isOpen ? (
+              // A plain link, because the directory is a separate project.
+              <a href={href} className="key-button" onClick={close}>
+                Take me there
+              </a>
+            ) : (
+              <button type="button" disabled className="key-button">
+                Coming soon
+              </button>
+            )}
+            <button
+              type="button"
+              data-secondary
+              className="key-button"
+              onClick={close}
+            >
               Stay here
             </button>
           </div>

@@ -669,8 +669,27 @@
     box-shadow: 5px 4px 0 #6483b3;
   }
 }
-[data-reveal="shown"] .cat-bubble {
-  animation: cat-dialog-in 0.35s cubic-bezier(0.2, 1.2, 0.4, 1) 0.5s backwards;
+/*
+ * Only the cat in the section you're reading talks (components/cat-bubble.tsx).
+ * The bubble keeps its space while hidden, so nothing jumps.
+ */
+.cat-bubble {
+  transform-origin: right bottom;
+  transition:
+    opacity 0.25s,
+    transform 0.35s cubic-bezier(0.2, 1.2, 0.4, 1),
+    visibility 0.25s;
+}
+.cat-bubble[data-talk="quiet"] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(0.5rem) scale(0.96);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cat-bubble,
+  .cat-bubble[data-talk="quiet"] {
+    transform: none;
+  }
 }
 
 /*
@@ -981,6 +1000,15 @@
 .key-button:active {
   box-shadow: 0 0 0 var(--wall);
   transform: translateY(5px);
+}
+/* Not ready yet: greyed out, and it doesn't press. */
+.key-button:disabled {
+  --wall: #1f2c42;
+  background: #33435c;
+  box-shadow: 0 5px 0 var(--wall);
+  color: var(--color-muted);
+  cursor: not-allowed;
+  transform: none;
 }
 
 .mini-key {
