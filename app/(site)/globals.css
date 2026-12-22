@@ -291,17 +291,23 @@ html:has(.project-panel[open]) {
  * The featured projects stack (components/project-stack.tsx). All cards share one
  * grid cell, so the stack is as tall as its tallest card. The one in front sits
  * flat; the others fan out behind it, tilted from the bottom like a hand of cards.
+ *
+ * The tilted cards reach past the column, so the clip (which stops sideways scrolling
+ * on phones) is pushed out into the page's side padding by --bleed: a negative margin
+ * and an equal padding, which leave the cards' own width alone.
  */
 .project-stack {
   --spread: 32%;
+  --bleed: 1.5rem;
   display: grid;
-  padding-block: 1.5rem 0.5rem;
+  margin-inline: calc(var(--bleed) * -1);
+  padding: 1.5rem var(--bleed) 0.5rem;
   overflow-x: clip;
   touch-action: pan-y;
 }
 @media (min-width: 640px) {
   .project-stack {
-    --spread: 32%;
+    --bleed: 2.5rem;
   }
 }
 .stack-card {
