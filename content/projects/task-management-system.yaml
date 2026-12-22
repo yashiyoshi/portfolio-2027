@@ -1,0 +1,20 @@
+title: Task and requisition system for a manufacturer
+published: false
+order: 4
+category: Client project management
+summary: >-
+  A task management app for a water tank manufacturer, later extended with a
+  requisition module. I was the project manager.
+technologies:
+  - Scrum
+  - GitHub Projects
+problem: >-
+  The client needed one place to assign and track work, on phones and
+  computers.
+whatIDid: >-
+  Agreed the requirements with the client, managed scope and tickets, and
+  coordinated design, development and QA through sprints and demos. Then
+  handled sign-off, the warranty period and offboarding.
+result: >-
+  Both modules were delivered and signed off, and the project closed in
+  September 2026.
