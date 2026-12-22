@@ -1,0 +1,23 @@
+title: Project kickoff toolkit
+published: true
+kind: caseStudy
+order: 3
+featured: true
+metric: '8h → 4h'
+metricLabel: kickoff time per project
+category: Operations and systems
+summary: >-
+  An internal tool that gives project managers one standard way to start a
+  client project.
+technologies:
+  - Vite
+  - Supabase
+  - GitHub API
+  - Custom GPT
+problem: >-
+  Setting up a new client project by hand, including the first tickets, took
+  about 8 hours.
+whatIDid: >-
+  Planned and built the tool myself. It has reusable templates and a custom GPT
+  that turns a project brief into draft tickets.
+result: Kickoff time went from about 8 hours to 4 per project.

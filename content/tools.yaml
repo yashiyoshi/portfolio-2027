@@ -7,6 +7,10 @@ items:
     logo: meta
   - name: Zapier
     logo: zapier
+  - name: GitHub
+    logo: github
+  - name: Figma
+    logo: figma
   - name: Mailchimp
     logo: mailchimp
   - name: Google Calendar

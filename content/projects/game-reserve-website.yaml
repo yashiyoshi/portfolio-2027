@@ -1,0 +1,21 @@
+title: Website for a game reserve
+published: false
+kind: caseStudy
+order: 6
+category: Client project management
+summary: >-
+  A website for a game reserve and its lodges, handed over so the client can
+  update it. I was the project manager.
+technologies:
+  - Astro
+  - React
+problem: >-
+  The client needed a site covering several lodges that they could host and
+  update themselves after handover.
+whatIDid: >-
+  Coordinated the team through to deployment and handover. Prepared an editing
+  guide that explains the setup in plain terms, and arranged a walkthrough with
+  the developer.
+result: >-
+  The client received the full code, an editing guide and a walkthrough, and
+  the project closed in July 2026.

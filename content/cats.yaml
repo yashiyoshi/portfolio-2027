@@ -15,9 +15,9 @@ items:
       Yassir keeps two businesses and teams of engineers organized. I supervise.
   - name: Meg
     look: ballerina
-    section: about
+    section: caseStudies
     line: >-
-      Badminton, golf and the gym keep Yassir moving. I prefer ballet.
+      Yassir keeps score with real numbers. I keep score in pirouettes.
   - name: Shafi
     look: siamese
     section: services

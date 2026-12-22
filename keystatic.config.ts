@@ -152,6 +152,7 @@ export default config({
                 { value: "about", label: "About (next to Interests)" },
                 { value: "services", label: "Services" },
                 { value: "experience", label: "Experience" },
+                { value: "caseStudies", label: "Case studies" },
                 { value: "projects", label: "Projects" },
               ],
               defaultValue: "none",
@@ -352,20 +353,47 @@ export default config({
           description: "Untick to hide this project from the site.",
           defaultValue: true,
         }),
+        kind: fields.select({
+          label: "Type",
+          description:
+            "Case studies are work with results and go in Case studies, numbers first. Side projects are things you built and go in Projects, without numbers.",
+          options: [
+            { value: "caseStudy", label: "Case study" },
+            { value: "sideProject", label: "Side project" },
+          ],
+          defaultValue: "sideProject",
+        }),
         order: fields.integer({
           label: "Order",
           description: "Lower numbers come first.",
           defaultValue: 0,
           validation: { isRequired: true },
         }),
+        featured: fields.checkbox({
+          label: "Featured",
+          description:
+            "Case studies only. Shown in the card stack at the top of Case studies. Up to three, in order; the rest go under Show more.",
+          defaultValue: false,
+        }),
         summary: fields.text({ label: "Summary", multiline: true }),
+        metric: fields.text({
+          label: "Headline number",
+          description:
+            'Case studies only. The big number on the card, such as "82%", "30" or "8h → 4h". Leave empty to show the cover image or category instead.',
+        }),
+        metricLabel: fields.text({
+          label: "What the number means",
+          description: 'A few words under the number, such as "lower cost per enquiry".',
+        }),
         category: fields.text({
           label: "Category",
-          description: "A few words shown in place of the thumbnail when there is no cover image.",
+          description:
+            "A few words on what it is. Side projects show it under the title, such as \"Online store\". Case studies show it as a pill.",
         }),
         cover: fields.image({
           label: "Cover image",
-          description: "Shown as a small thumbnail, cropped to 3:2.",
+          description:
+            "Shown at the top of the details panel (cropped to 3:2), and on the tile as a wide strip when there is no headline number.",
           directory: "public/images/projects",
           publicPath: "/images/projects/",
         }),
@@ -382,7 +410,7 @@ export default config({
         problem: fields.text({
           label: "Case study: the problem",
           description:
-            "Fill in any of these three and the project gets an expandable case study. Empty ones are hidden.",
+            "Shown in the project's details panel. Empty ones are hidden.",
           multiline: true,
         }),
         whatIDid: fields.text({ label: "Case study: what I did", multiline: true }),

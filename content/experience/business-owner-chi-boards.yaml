@@ -2,8 +2,20 @@ title: Business Owner
 company: Chi Boards
 link: https://www.facebook.com/chiboardstore/
 startDate: 2023-11-01
+endDate: 2026-12-01
 description: >-
-  Solo proprietorship business. Sells mechanical keyboards and parts
+  I founded and ran a small online store for mechanical keyboards and parts. I
+  handled sourcing, stock, orders, shipping and customer messages, and I built
+  the online catalogs myself.
+highlights:
+  - >-
+    Fulfilled more than 130 orders across the Philippines.
+  - >-
+    Connected the catalog to Google Sheets, so stock for 76 products updated
+    without manual edits.
 skills:
+  - Operations
+  - Inventory
+  - Customer service
   - Marketing
   - Sales

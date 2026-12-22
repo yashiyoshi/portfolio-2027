@@ -1,6 +1,8 @@
 title: 'Chi Boards: Product Catalog'
 published: true
-order: 5
+kind: sideProject
+order: 9
+category: Product catalog
 summary: >-
   The 2025 iteration of Chi Boards' product catalog. Created a website to show
   existing products. Captures data from Google Sheets and Contentful.

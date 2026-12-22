@@ -1,6 +1,10 @@
 title: Business reporting system
 published: true
+kind: caseStudy
 order: 2
+featured: true
+metric: '30'
+metricLabel: weekly reports, plus 6 monthly
 category: Reporting and data
 summary: >-
   A repeatable process that turns booking software exports into weekly and

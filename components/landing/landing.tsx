@@ -56,7 +56,7 @@ export function Landing({ profile, tools, cats, projects, experience }: LandingP
           )}
           <div className="mt-6 flex flex-wrap justify-center gap-4">
             {profile.workButtonLabel && projects.length > 0 && (
-              <MainButton href="#projects">{profile.workButtonLabel}</MainButton>
+              <MainButton href="#case-studies">{profile.workButtonLabel}</MainButton>
             )}
             {profile.buttonLabel && (
               <MainButton href={profile.buttonLink} isSecondary>

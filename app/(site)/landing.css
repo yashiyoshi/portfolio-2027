@@ -601,6 +601,9 @@
 #experience .cat-chilling canvas {
   animation-delay: -3.1s;
 }
+#case-studies .cat-chilling canvas {
+  animation-delay: -0.5s;
+}
 #projects .cat-chilling canvas {
   animation-delay: -4.2s;
 }
