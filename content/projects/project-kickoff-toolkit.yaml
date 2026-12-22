@@ -1,6 +1,10 @@
 title: Project kickoff toolkit
 published: true
+kind: caseStudy
 order: 3
+featured: true
+metric: '8h → 4h'
+metricLabel: kickoff time per project
 category: Operations and systems
 summary: >-
   An internal tool that gives project managers one standard way to start a

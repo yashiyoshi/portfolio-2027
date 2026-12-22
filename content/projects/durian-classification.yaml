@@ -2,7 +2,9 @@ title: >-
   Durio zibethinus Variety Classification With the Use of ResNext Architecture
   CNN Model
 published: true
+kind: sideProject
 order: 10
+category: Deep learning image classifier
 summary: >-
   Developed a deep learning model using the ResNeXt architecture to classify 10
   distinct durian varieties commonly found in Davao City.

@@ -1,6 +1,8 @@
 title: Chi Boards Website Catalog
 published: false
+kind: sideProject
 order: 11
+category: Product catalog
 summary: >-
   Created a website catalog to showcase the existing products available at Chi
   Boards. Captures data from an excel sheet where product pricing and inventory

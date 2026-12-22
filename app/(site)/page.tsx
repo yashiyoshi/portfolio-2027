@@ -1,4 +1,5 @@
 import { Arrive } from "@/components/arrive";
+import { CaseStudies } from "@/components/case-studies";
 import { Contact } from "@/components/contact";
 import { Experience } from "@/components/experience";
 import { Footer } from "@/components/footer";
@@ -44,11 +45,15 @@ export default async function Page() {
     getCats(),
   ]);
 
+  const caseStudies = projects.filter((project) => project.kind === "caseStudy");
+  const sideProjects = projects.filter((project) => project.kind !== "caseStudy");
+
   const navSections = [
     { id: "about", label: "About" },
     ...(services.length > 0 ? [{ id: "services", label: "Services" }] : []),
     ...(experience.length > 0 ? [{ id: "experience", label: "Experience" }] : []),
-    ...(projects.length > 0 ? [{ id: "projects", label: "Projects" }] : []),
+    ...(caseStudies.length > 0 ? [{ id: "case-studies", label: "Case studies" }] : []),
+    ...(sideProjects.length > 0 ? [{ id: "projects", label: "Projects" }] : []),
   ];
 
   const catsIn = (section: string) => cats.items.filter((cat) => cat.section === section);
@@ -171,10 +176,17 @@ export default async function Page() {
               </section>
             )}
 
-            {projects.length > 0 && (
+            {caseStudies.length > 0 && (
+              <section id="case-studies" aria-labelledby="case-studies-heading" className="scroll-mt-20 short:scroll-mt-8">
+                <SectionHeading id="case-studies-heading" cats={catsIn("caseStudies")}>Case studies</SectionHeading>
+                <CaseStudies items={caseStudies} />
+              </section>
+            )}
+
+            {sideProjects.length > 0 && (
               <section id="projects" aria-labelledby="projects-heading" className="scroll-mt-20 short:scroll-mt-8">
                 <SectionHeading id="projects-heading" cats={catsIn("projects")}>Projects</SectionHeading>
-                <Projects items={projects} />
+                <Projects items={sideProjects} />
               </section>
             )}
 
