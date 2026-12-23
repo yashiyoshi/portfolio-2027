@@ -21,7 +21,7 @@ function Row({ items, isCopy = false, active, onShow, onHide }: RowProps) {
   return (
     <ul
       aria-hidden={isCopy || undefined}
-      className={`motion-safe:animate-marquee flex items-center group-hover:[animation-play-state:paused] group-data-paused:[animation-play-state:paused] motion-safe:min-w-full motion-safe:shrink-0 motion-safe:justify-around motion-reduce:flex-wrap motion-reduce:gap-y-4 ${
+      className={`motion-safe:animate-marquee flex items-center group-hover:[animation-play-state:paused] group-data-paused:[animation-play-state:paused] motion-safe:min-w-full motion-safe:shrink-0 motion-safe:will-change-transform motion-safe:justify-around motion-reduce:flex-wrap motion-reduce:gap-y-4 ${
         isCopy ? "motion-reduce:hidden" : ""
       }`}
     >
@@ -36,7 +36,12 @@ function Row({ items, isCopy = false, active, onShow, onHide }: RowProps) {
             tabIndex={isCopy ? -1 : undefined}
             aria-describedby={!isCopy && active === i ? "brand-tip" : undefined}
             className="relative block cursor-default"
-            onPointerEnter={(event) => onShow(i, isCopy, event.currentTarget)}
+            // Only a mouse hovers. A finger that lands on a logo while scrolling the
+            // page isn't a tap, so it mustn't stop the row; a real tap is handled by onClick.
+            onPointerEnter={(event) =>
+              event.pointerType === "mouse" &&
+              onShow(i, isCopy, event.currentTarget)
+            }
             // A tap leaves the bubble up until the next tap elsewhere.
             onPointerLeave={(event) =>
               event.pointerType === "mouse" && onHide()
