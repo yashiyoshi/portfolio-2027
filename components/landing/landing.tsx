@@ -30,13 +30,19 @@ export function Landing({ profile, tools, cats, projects, experience }: LandingP
     };
   });
 
+  const firstName = profile.name.trim().split(/\s+/)[0];
+  // "Chris' portfolio", but "Yassir's portfolio".
+  const loadingText =
+    cats.loadingText.trim() || `Loading ${firstName}${firstName.toLowerCase().endsWith("s") ? "'" : "'s"} portfolio`;
+
   return (
     <>
       <Hero
         greeting={profile.greeting}
-        firstName={profile.name.trim().split(/\s+/)[0]}
+        firstName={firstName}
         tools={keys}
         cats={cats.items}
+        loadingText={loadingText}
         corner={
           cats.directoryLink && (
             <CatDirectory

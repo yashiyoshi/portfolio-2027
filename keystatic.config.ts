@@ -154,6 +154,11 @@ export default config({
       label: "Cats",
       path: "content/cats",
       schema: {
+        loadingText: fields.text({
+          label: "Loading text",
+          description:
+            "Shown above the loading bar while the cats introduce themselves. The dots are added for you. Leave it empty for \"Loading [your first name]'s portfolio\".",
+        }),
         directoryLink: fields.text({
           label: "Cat directory: link",
           description:

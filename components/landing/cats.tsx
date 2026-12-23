@@ -10,6 +10,8 @@ export type Cat = { name: string; look: CatLook };
 
 type CatsProps = {
   cats: readonly Cat[];
+  /** Above the loading bar, such as "Loading Yassir's portfolio". */
+  loadingText: string;
   isPlaying: boolean;
   /** Scrolling on to the rest of the page. The cats fade out, still flying. */
   isAway: boolean;
@@ -46,6 +48,10 @@ type Flyer = Point & {
 };
 
 const rainbow = ["#ff4d4d", "#ff9f2e", "#ffe03a", "#4ade5b", "#3fa9ff", "#a06bff"];
+/** The rainbow as stripes from top to bottom, for the loading bar. */
+const rainbowStripes = `linear-gradient(${rainbow
+  .map((color, i) => `${color} ${(i * 100) / rainbow.length}% ${((i + 1) * 100) / rainbow.length}%`)
+  .join(", ")})`;
 const rainbowParts = rainbow.map((color) => [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16)));
 const RAINBOW_SECONDS = 1.6;
 
@@ -61,6 +67,11 @@ const HOP = 0.36;
 const LABEL = 0.55;
 const AFTER_HELLO = 0.2;
 const SPIRAL = 3;
+/**
+ * The last cat waits to say hello until the page has loaded, so a full loading bar
+ * means the page is ready. It waits this many seconds at most.
+ */
+const MOST_WAIT = 4;
 /** How long the cats sit together, which grows with the number of cats. */
 export const huddleSeconds = (count: number) => BEFORE_HELLO + count * HELLO + AFTER_HELLO;
 /** From takeoff until the greeting gets typed. By then its part of the page is open. */
@@ -89,11 +100,15 @@ const leanOf = (i: number, count: number) => (count > 1 ? (2 * i) / (count - 1) 
  * sets off a big one. Movement is written straight to
  * the page, never through React state.
  */
-export function Cats({ cats, isPlaying, isAway }: CatsProps) {
+export function Cats({ cats, loadingText, isPlaying, isAway }: CatsProps) {
   const coverRef = useRef<HTMLCanvasElement>(null);
   const skyRef = useRef<HTMLCanvasElement>(null);
   const fightsRef = useRef<HTMLCanvasElement>(null);
-  const skipRef = useRef<HTMLParagraphElement>(null);
+  const skipRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const loadingRef = useRef<HTMLDivElement>(null);
+  const countRef = useRef<HTMLSpanElement>(null);
+  const barParts = useRef<(HTMLSpanElement | null)[]>([]);
   const bodies = useRef<(HTMLDivElement | null)[]>([]);
   const labels = useRef<(HTMLSpanElement | null)[]>([]);
   const flyers = useRef<Flyer[]>([]);
@@ -101,8 +116,8 @@ export function Cats({ cats, isPlaying, isAway }: CatsProps) {
   const petted = useRef<number | null>(null);
   const launch = useRef<(i: number) => void>(() => {});
   const [named, setNamed] = useState<number | null>(null);
-  /** The hint during the opening. It isn't on the page at any other time. */
-  const [skipHint, setSkipHint] = useState<{ text: string; top: number } | null>(null);
+  /** The loading bar and the hint during the opening. They aren't on the page at any other time. */
+  const [skipHint, setSkipHint] = useState<{ text: string; top: number; width: number } | null>(null);
 
   useEffect(() => {
     const cover = coverRef.current;
@@ -255,6 +270,14 @@ export function Cats({ cats, isPlaying, isAway }: CatsProps) {
     let opening = 0;
     let rate = 1;
     const huddle = huddleSeconds(cats.length);
+    /** Just before the last cat's hello. The opening holds here until the page has loaded. */
+    const lastHello = BEFORE_HELLO + (cats.length - 1) * HELLO - 0.02;
+    let isLoaded = document.readyState === "complete";
+    const loaded = () => {
+      isLoaded = true;
+    };
+    if (!isLoaded) window.addEventListener("load", loaded, { once: true });
+    let waited = 0;
     const hurry = () => {
       if (rate > 1) return;
       rate = 5;
@@ -330,6 +353,8 @@ export function Cats({ cats, isPlaying, isAway }: CatsProps) {
         text: window.matchMedia("(hover: none)").matches ? "Tap to skip" : "Click to skip",
         // Right under the arc: below the paws of the outer cats.
         top: center.y + rise / 2 + pixel * CLOSE_UP * 9 + 28,
+        // About as wide as the arc, with room for the loading text on a phone.
+        width: Math.min(Math.max(reach * 1.6, 280), width - 48),
       });
       for (const type of ["pointerdown", "keydown", "wheel", "touchmove"]) {
         window.addEventListener(type, hurry, { passive: true });
@@ -384,15 +409,32 @@ export function Cats({ cats, isPlaying, isAway }: CatsProps) {
 
     const open = (seconds: number, now: number) => {
       const wasSitting = opening < huddle;
-      opening += seconds * rate;
+      let step = seconds * rate;
+      // Tapping to skip doesn't wait for anything.
+      const isWaiting = !isLoaded && rate === 1 && waited < MOST_WAIT && opening + step >= lastHello;
+      if (isWaiting) {
+        waited += seconds;
+        step = Math.max(0, lastHello - opening);
+        // The typing waits too. It's still under the cover, so moving it doesn't show.
+        typeIn(huddle + TYPING_AFTER_TAKEOFF - opening - step);
+      }
+      barRef.current?.toggleAttribute("data-waiting", isWaiting);
+      opening += step;
       const time = opening - huddle;
 
+      let hopped = 0;
       flyers.current.forEach((cat, i) => {
-        if (cat.isFree) return;
+        if (cat.isFree) {
+          hopped++;
+          return;
+        }
         const seat = seatOf(i);
         // Its own moment in the introductions, from 0 to HELLO.
         const hello = opening - BEFORE_HELLO - i * HELLO;
         say(i, hello >= 0 && hello < LABEL);
+        // Its part of the loading bar fills at the top of its hop.
+        barParts.current[i]?.toggleAttribute("data-filled", hello >= HOP / 2);
+        if (hello >= HOP / 2) hopped++;
         if (time <= 0) {
           const hop = hello > 0 && hello < HOP ? Math.sin((hello / HOP) * Math.PI) : 0;
           cat.x = seat.x;
@@ -426,6 +468,10 @@ export function Cats({ cats, isPlaying, isAway }: CatsProps) {
         }
         draw(i, Math.floor(now / 80 + i) % RUN_FRAMES);
       });
+
+      const count = `${hopped}/${cats.length}`;
+      if (countRef.current && countRef.current.textContent !== count) countRef.current.textContent = count;
+      loadingRef.current?.toggleAttribute("data-ready", hopped === cats.length);
 
       paintCover();
       // The hint makes way for the rainbows.
@@ -691,6 +737,7 @@ export function Cats({ cats, isPlaying, isAway }: CatsProps) {
     return () => {
       cancelAnimationFrame(frame);
       resize.disconnect();
+      window.removeEventListener("load", loaded);
       launch.current = () => {};
       // Scrolled away in the middle of the opening: don't keep the page covered.
       finishOpening();
@@ -724,9 +771,8 @@ export function Cats({ cats, isPlaying, isAway }: CatsProps) {
       <canvas ref={coverRef} className="cat-cover" />
       <canvas ref={skyRef} className="cat-rainbows" />
       {skipHint && (
-        <p
+        <div
           ref={skipRef}
-          className="text-muted text-sm"
           style={{
             position: "absolute",
             top: skipHint.top,
@@ -737,8 +783,32 @@ export function Cats({ cats, isPlaying, isAway }: CatsProps) {
             transition: "opacity 0.3s",
           }}
         >
-          {skipHint.text}
-        </p>
+          <div
+            ref={loadingRef}
+            className="cat-loading"
+            style={{ width: skipHint.width, "--rainbow": rainbowStripes } as React.CSSProperties}
+          >
+            <p className="cat-loading-text">
+              <span className="cat-loading-label">
+                <span className="cat-loading-busy">{loadingText}</span>
+                <span className="cat-loading-done">Ready!</span>
+              </span>
+              <span ref={countRef}>0/{cats.length}</span>
+            </p>
+            <div ref={barRef} className="cat-bar">
+              {cats.map((_, i) => (
+                <span
+                  key={i}
+                  ref={(element) => {
+                    barParts.current[i] = element;
+                  }}
+                  className="cat-bar-part"
+                />
+              ))}
+            </div>
+          </div>
+          <p className="text-muted text-sm">{skipHint.text}</p>
+        </div>
       )}
       {cats.map(({ name, look }, i) => (
         <div key={i} className="cat" data-named={named === i || undefined}>

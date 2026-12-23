@@ -32,6 +32,8 @@ type HeroProps = {
   firstName: string;
   tools: Tool[];
   cats: readonly Cat[];
+  /** Above the loading bar during the cats' opening. */
+  loadingText: string;
   /** Goes in the top right corner. */
   corner?: React.ReactNode;
   /** The offer and buttons. */
@@ -60,7 +62,7 @@ function splitWords(line: string) {
  * is there. It reacts to the mouse, to touch and to the visitor's own keyboard,
  * and shows off a tool now and then when left alone.
  */
-export function Hero({ greeting, firstName, tools, cats, corner, children }: HeroProps) {
+export function Hero({ greeting, firstName, tools, cats, loadingText, corner, children }: HeroProps) {
   const heroRef = useRef<HTMLElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const lastTouched = useRef(0);
@@ -336,7 +338,7 @@ export function Hero({ greeting, firstName, tools, cats, corner, children }: Her
           </m.div>
 
           {corner}
-          {cats.length > 0 && <Cats cats={cats} isPlaying={isOnScreen && !reducedMotion} isAway={!isMostlyInView} />}
+          {cats.length > 0 && <Cats cats={cats} loadingText={loadingText} isPlaying={isOnScreen && !reducedMotion} isAway={!isMostlyInView} />}
         </section>
       </MotionConfig>
     </LazyMotion>

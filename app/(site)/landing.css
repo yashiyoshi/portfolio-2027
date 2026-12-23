@@ -470,6 +470,106 @@
     transform: translateX(calc(-50% + var(--shift))) translateY(6px) scale(0.9);
   }
 }
+/*
+ * The loading bar under the cats during the opening: one part for each cat, which
+ * fills with a rainbow, in chunky steps, when that cat hops. --rainbow is set by the script.
+ */
+.cat-loading {
+  margin: 0 auto 0.9rem;
+}
+/* "Loading Yassir's portfolio..." on the left and how many cats have hopped on the right. */
+.cat-loading-text {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.6rem;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.3;
+  text-align: left;
+}
+.cat-loading-busy::after {
+  display: inline-block;
+  width: 0;
+  overflow: hidden;
+  vertical-align: bottom;
+  content: "...";
+  animation: cat-loading-dots 1.2s steps(4, jump-none) infinite;
+}
+@keyframes cat-loading-dots {
+  to {
+    width: 3ch;
+  }
+}
+.cat-loading-done,
+.cat-loading[data-ready] .cat-loading-busy {
+  display: none;
+}
+.cat-loading[data-ready] .cat-loading-done {
+  display: inline-block;
+  color: var(--color-highlight);
+  font-weight: 600;
+  animation: cat-loading-ready 0.2s ease-out;
+}
+@keyframes cat-loading-ready {
+  from {
+    transform: translateY(4px) scale(0.9);
+  }
+}
+.cat-bar {
+  display: flex;
+  gap: calc(var(--pixel) * 4);
+}
+.cat-bar-part {
+  position: relative;
+  flex: 1;
+  height: calc(var(--pixel) * 6);
+  background: color-mix(in srgb, var(--color-heading) 8%, transparent);
+  /* A one-pixel outline with the corners left out, like the sprites. */
+  box-shadow:
+    var(--pixel) 0 0 var(--color-muted),
+    calc(var(--pixel) * -1) 0 0 var(--color-muted),
+    0 var(--pixel) 0 var(--color-muted),
+    0 calc(var(--pixel) * -1) 0 var(--color-muted);
+}
+.cat-bar-part::after {
+  position: absolute;
+  inset: 0;
+  background: var(--rainbow);
+  content: "";
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.24s steps(4, jump-end);
+}
+.cat-bar-part[data-filled]::after {
+  transform: none;
+}
+/* A little hop of its own as it fills. */
+.cat-bar-part[data-filled] {
+  animation: cat-bar-hop 0.3s ease-out;
+}
+@keyframes cat-bar-hop {
+  40% {
+    translate: 0 calc(var(--pixel) * -3);
+  }
+}
+/* Waiting for the page to load: a blinking cursor in the last part. */
+.cat-bar[data-waiting] .cat-bar-part:not([data-filled])::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--pixel) * 3);
+  background: var(--color-highlight);
+  content: "";
+  animation: cat-bar-blink 0.9s steps(1) infinite;
+}
+@keyframes cat-bar-blink {
+  50% {
+    opacity: 0;
+  }
+}
 /* On the way to the rest of the page, where they show up again (components/section-cat.tsx). */
 .cats[data-away] :is(.cat, .cat-rainbows, .cat-fights) {
   opacity: 0;
