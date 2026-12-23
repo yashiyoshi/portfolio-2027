@@ -5,23 +5,28 @@ import { type SittingCat, WithCats } from "./section-cat";
 
 type Brand = { name: string; logo: string; about: string; role: string };
 
+/** How long one logo takes to go by, so a longer row doesn't scroll faster. */
+const SECONDS_PER_LOGO = 8;
+
 /** The logo being shown, which copy of the row it's in, and the middle of it measured from the left of the strip. */
 type Tip = { index: number; isCopy: boolean; x: number };
 
 type RowProps = {
   items: readonly Brand[];
   isCopy?: boolean;
+  listRef: (element: HTMLUListElement | null) => void;
   /** The hovered logo in this row, if any. */
   active: number | null;
   onShow: (index: number, isCopy: boolean, logo: HTMLElement) => void;
   onHide: () => void;
 };
 
-function Row({ items, isCopy = false, active, onShow, onHide }: RowProps) {
+function Row({ items, isCopy = false, listRef, active, onShow, onHide }: RowProps) {
   return (
     <ul
+      ref={listRef}
       aria-hidden={isCopy || undefined}
-      className={`motion-safe:animate-marquee flex items-center group-hover:[animation-play-state:paused] group-data-paused:[animation-play-state:paused] motion-safe:min-w-full motion-safe:shrink-0 motion-safe:will-change-transform motion-safe:justify-around motion-reduce:flex-wrap motion-reduce:gap-y-4 ${
+      className={`flex items-center motion-safe:min-w-full motion-safe:shrink-0 motion-safe:will-change-transform motion-safe:justify-around motion-reduce:flex-wrap motion-reduce:gap-y-4 ${
         isCopy ? "motion-reduce:hidden" : ""
       }`}
     >
@@ -78,6 +83,10 @@ function Row({ items, isCopy = false, active, onShow, onHide }: RowProps) {
 /**
  * The scrolling "Worked with" logos, with the About cat across from the heading.
  * Hovering, tapping or tabbing to a logo stops the row and says what the brand is.
+ *
+ * The script moves the row, not a CSS animation. iPhones run a CSS animation on
+ * two clocks that drift apart, and the row jumped between the two while the page
+ * scrolled. Like the cats, it's written straight to the page, never through React state.
  */
 export function Brands({
   items,
@@ -87,7 +96,74 @@ export function Brands({
   cats: readonly SittingCat[];
 }) {
   const stripRef = useRef<HTMLDivElement>(null);
+  const rowsRef = useRef<(HTMLUListElement | null)[]>([]);
   const [tip, setTip] = useState<Tip | null>(null);
+  /** A name bubble is up, or the mouse is over the row. */
+  const isStopped = useRef({ byTip: false, byMouse: false });
+  useEffect(() => {
+    isStopped.current.byTip = tip !== null;
+  }, [tip]);
+
+  useEffect(() => {
+    const strip = stripRef.current;
+    const rows = rowsRef.current;
+    if (!strip || !rows[0]) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    let width = rows[0].offsetWidth;
+    const resize = new ResizeObserver(() => {
+      width = rows[0]?.offsetWidth ?? 0;
+    });
+    resize.observe(rows[0]);
+
+    /** How far the row has gone, from 0 to the width of one copy. */
+    let offset = 0;
+    let before = 0;
+    let frame = 0;
+    const place = (x: number) => {
+      // On whole device pixels, so the logos don't shimmer.
+      const pixels = Math.round(x * devicePixelRatio) / devicePixelRatio;
+      for (const row of rows) if (row) row.style.transform = x ? `translate3d(${-pixels}px, 0, 0)` : "";
+    };
+    const tick = (now: number) => {
+      const seconds = before ? Math.min(0.05, (now - before) / 1000) : 0;
+      before = now;
+      const { byTip, byMouse } = isStopped.current;
+      if (width > 0 && !byTip && !byMouse) {
+        offset = (offset + (seconds * width) / (items.length * SECONDS_PER_LOGO)) % width;
+        place(offset);
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    const start = () => {
+      if (frame || reducedMotion.matches) return;
+      before = 0;
+      frame = requestAnimationFrame(tick);
+    };
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    };
+
+    // Only while it's on screen.
+    const view = new IntersectionObserver(([entry]) => (entry.isIntersecting ? start() : stop()));
+    view.observe(strip);
+    // With reduced motion the logos sit still, wrapped onto more lines.
+    const onMotionChange = () => {
+      if (!reducedMotion.matches) return start();
+      stop();
+      offset = 0;
+      place(0);
+    };
+    reducedMotion.addEventListener("change", onMotionChange);
+
+    return () => {
+      stop();
+      resize.disconnect();
+      view.disconnect();
+      reducedMotion.removeEventListener("change", onMotionChange);
+    };
+  }, [items.length]);
 
   const show = (index: number, isCopy: boolean, logo: HTMLElement) => {
     const strip = stripRef.current;
@@ -137,17 +213,20 @@ export function Brands({
           </div>
         )}
         <div
-          data-paused={tip ? "" : undefined}
-          className="group motion-safe:fade-edges flex overflow-hidden py-1"
-          style={
-            {
-              "--marquee-duration": `${items.length * 8}s`,
-            } as React.CSSProperties
-          }
+          className="motion-safe:fade-edges flex overflow-hidden py-1"
+          onPointerEnter={(event) => {
+            if (event.pointerType === "mouse") isStopped.current.byMouse = true;
+          }}
+          onPointerLeave={() => {
+            isStopped.current.byMouse = false;
+          }}
         >
           {/* The second copy follows the first, so the loop has no gap. */}
           <Row
             items={items}
+            listRef={(element) => {
+              rowsRef.current[0] = element;
+            }}
             active={tip && !tip.isCopy ? tip.index : null}
             onShow={show}
             onHide={hide}
@@ -155,6 +234,9 @@ export function Brands({
           <Row
             items={items}
             isCopy
+            listRef={(element) => {
+              rowsRef.current[1] = element;
+            }}
             active={tip?.isCopy ? tip.index : null}
             onShow={show}
             onHide={hide}
