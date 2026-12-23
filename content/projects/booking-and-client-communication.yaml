@@ -2,21 +2,27 @@ title: Booking and client communication systems
 published: true
 kind: caseStudy
 order: 1
+featured: true
+metric: '39% → 74%'
+metricLabel: Facebook enquiries answered within 24 hours
 category: Operations and systems
 summary: >-
-  One documented process across two booking calendars, and reminders that skip
-  clients who already have a booking.
+  Faster replies to enquiries, and one clear process across two booking
+  calendars.
 technologies:
   - Timely
   - Google Calendar
+  - Meta Business Suite
 problem: >-
-  The owner works across two separate booking calendars that don't talk to each
-  other, so she could be double-booked. Some clients also got "time to rebook"
-  texts after they had already booked.
+  Some enquiries had gone unanswered for months. The owner also kept two
+  separate booking calendars in sync by hand, with no written process, and had
+  already been double-booked.
 whatIDid: >-
-  Designed a cross-calendar blocking process, which I also run. Corrected the reminder
-  rules. Audited and rewrote the messages clients get before and after
-  appointments for both businesses.
+  Took on follow-ups in both inboxes, with labels, saved replies and end-of-day
+  checks. Wrote and now run the process for blocking time across both
+  calendars. Corrected the rebooking reminders and rewrote the messages clients
+  get before and after appointments.
 result: >-
-  One documented process across both calendars, and reminders that skip clients
-  who already have a booking.
+  Facebook enquiries answered within 24 hours went from 39% in the year before
+  to 74%. Both calendars now follow one documented process, and reminders skip
+  clients who already have a booking.

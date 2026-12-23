@@ -1,0 +1,22 @@
+title: Client tracking after a senior artist left
+published: true
+kind: caseStudy
+order: 4
+metric: '118'
+metricLabel: clients tracked
+category: Operations and systems
+summary: >-
+  A monthly tracker showing which clients had moved to another artist and who
+  was at risk.
+technologies:
+  - Timely
+  - Notion
+problem: >-
+  A senior artist left with two weeks' notice, and there was no list of her
+  clients or their next bookings.
+whatIDid: >-
+  Built a tracker from booking exports, sorted clients into active, at risk and
+  lapsed, and added a check to the monthly report.
+result: >-
+  About 8 weeks later, 88 of 118 clients (75%) were still active with other
+  artists, and the owner had a clear list of who to contact.
