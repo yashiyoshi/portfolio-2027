@@ -6,7 +6,11 @@ import { type SittingCat, WithCats } from "./section-cat";
 type Brand = { name: string; logo: string; about: string; role: string };
 
 /** How long one logo takes to go by, so a longer row doesn't scroll faster. */
-const SECONDS_PER_LOGO = 8;
+const SECONDS_PER_LOGO = 3;
+/** How fast the row drifts under the mouse, as a share of its normal speed. */
+const HOVER_SPEED = 0.12;
+/** Roughly how long the row takes to slow down or pick up again, in seconds. */
+const EASE_SECONDS = 0.3;
 
 /** The logo being shown, which copy of the row it's in, and the middle of it measured from the left of the strip. */
 type Tip = { index: number; isCopy: boolean; x: number };
@@ -82,7 +86,8 @@ function Row({ items, isCopy = false, listRef, active, onShow, onHide }: RowProp
 
 /**
  * The scrolling "Worked with" logos, with the About cat across from the heading.
- * Hovering, tapping or tabbing to a logo stops the row and says what the brand is.
+ * Hovering slows the row to a drift; tapping or tabbing to a logo stops it, so the
+ * logo can't wander off. Each of them says what the brand is.
  *
  * The script moves the row, not a CSS animation. iPhones run a CSS animation on
  * two clocks that drift apart, and the row jumped between the two while the page
@@ -98,10 +103,12 @@ export function Brands({
   const stripRef = useRef<HTMLDivElement>(null);
   const rowsRef = useRef<(HTMLUListElement | null)[]>([]);
   const [tip, setTip] = useState<Tip | null>(null);
-  /** A name bubble is up, or the mouse is over the row. */
-  const isStopped = useRef({ byTip: false, byMouse: false });
+  const bubbleRef = useRef<HTMLDivElement>(null);
+  /** The same as `tip`, for the script that moves the row. */
+  const tipRef = useRef<Tip | null>(null);
+  const isMouseOver = useRef(false);
   useEffect(() => {
-    isStopped.current.byTip = tip !== null;
+    tipRef.current = tip;
   }, [tip]);
 
   useEffect(() => {
@@ -118,20 +125,46 @@ export function Brands({
 
     /** How far the row has gone, from 0 to the width of one copy. */
     let offset = 0;
+    /** The current speed, as a share of the normal one. */
+    let speed = 1;
     let before = 0;
     let frame = 0;
     const place = (x: number) => {
-      // On whole device pixels, so the logos don't shimmer.
-      const pixels = Math.round(x * devicePixelRatio) / devicePixelRatio;
+      // On whole device pixels, so the logos don't shimmer. Not when slowed down:
+      // there, moving a whole pixel at a time shows as ticking.
+      const pixels =
+        speed > 0.9 ? Math.round(x * devicePixelRatio) / devicePixelRatio : x;
       for (const row of rows) if (row) row.style.transform = x ? `translate3d(${-pixels}px, 0, 0)` : "";
+    };
+    /** Keeps the name bubble over its logo while the row moves. */
+    const followLogo = () => {
+      const shownTip = tipRef.current;
+      const logo =
+        shownTip &&
+        rows[shownTip.isCopy ? 1 : 0]?.children[shownTip.index]?.firstElementChild;
+      if (!logo || !bubbleRef.current) return;
+      const rect = logo.getBoundingClientRect();
+      const x = rect.left + rect.width / 2 - strip.getBoundingClientRect().left;
+      bubbleRef.current.style.setProperty("--x", `${x}px`);
     };
     const tick = (now: number) => {
       const seconds = before ? Math.min(0.05, (now - before) / 1000) : 0;
       before = now;
-      const { byTip, byMouse } = isStopped.current;
-      if (width > 0 && !byTip && !byMouse) {
-        offset = (offset + (seconds * width) / (items.length * SECONDS_PER_LOGO)) % width;
+      const target = isMouseOver.current ? HOVER_SPEED : tipRef.current ? 0 : 1;
+      speed += (target - speed) * (1 - Math.exp(-seconds / EASE_SECONDS));
+      if (Math.abs(target - speed) < 0.002) speed = target;
+      if (width > 0 && speed > 0) {
+        offset += (seconds * speed * width) / (items.length * SECONDS_PER_LOGO);
+        if (offset >= width) {
+          offset %= width;
+          // The first copy has just taken the second one's place, so the bubble moves to it.
+          if (tipRef.current?.isCopy) {
+            tipRef.current = { ...tipRef.current, isCopy: false };
+            setTip(tipRef.current);
+          }
+        }
         place(offset);
+        followLogo();
       }
       frame = requestAnimationFrame(tick);
     };
@@ -200,6 +233,7 @@ export function Brands({
       <div ref={stripRef} className="relative mt-4">
         {shown && (
           <div
+            ref={bubbleRef}
             id="brand-tip"
             role="tooltip"
             className="brand-tip"
@@ -215,10 +249,10 @@ export function Brands({
         <div
           className="motion-safe:fade-edges flex overflow-hidden py-1"
           onPointerEnter={(event) => {
-            if (event.pointerType === "mouse") isStopped.current.byMouse = true;
+            if (event.pointerType === "mouse") isMouseOver.current = true;
           }}
           onPointerLeave={() => {
-            isStopped.current.byMouse = false;
+            isMouseOver.current = false;
           }}
         >
           {/* The second copy follows the first, so the loop has no gap. */}
