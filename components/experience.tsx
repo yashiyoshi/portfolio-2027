@@ -4,6 +4,7 @@ import { DashList } from "./dash-list";
 import { EntryRow } from "./entry-row";
 import { Icon } from "./icon";
 import { MonthYear } from "./month-year";
+import { NumberTiles } from "./number-tiles";
 import { Reveal } from "./reveal";
 import { TagList } from "./tag-list";
 import { TitleLink } from "./title-link";
@@ -31,24 +32,8 @@ export function Experience({ items }: { items: readonly Role[] }) {
             </p>
           </Reveal>
           <ol aria-labelledby="current-roles">
-            {current.map(({ slug, title, company, link, startDate, description, highlights, skills }) => (
-              <EntryRow
-                key={slug}
-                aside={
-                  <p className={`text-muted ${dates}`}>
-                    <MonthYear date={startDate} /> – <span className="text-available">present</span>
-                  </p>
-                }
-                title={title}
-                href={link}
-                subtitle={company}
-                text={description}
-                points={highlights}
-                highlightNumbers
-                tags={skills}
-                tagsLabel="Skills"
-                tagsLimit={5}
-              />
+            {current.map((role) => (
+              <CurrentRole key={role.slug} {...role} />
             ))}
           </ol>
         </>
@@ -70,6 +55,46 @@ export function Experience({ items }: { items: readonly Role[] }) {
         </>
       )}
     </>
+  );
+}
+
+/** With number tiles, a role is one line and its numbers, and the rest opens on a click. */
+function CurrentRole({ title, company, link, startDate, short, numbers, description, highlights, skills }: Role) {
+  const hasTiles = numbers.length > 0;
+  const hasMore = Boolean(short && description) || highlights.length > 0 || skills.length > 0;
+
+  return (
+    <EntryRow
+      aside={
+        <p className={`text-muted ${dates}`}>
+          <MonthYear date={startDate} /> – <span className="text-available">present</span>
+        </p>
+      }
+      title={title}
+      href={link}
+      subtitle={company}
+      text={(hasTiles && short) || description}
+      points={hasTiles ? [] : highlights}
+      highlightNumbers
+      tags={hasTiles ? [] : skills}
+      tagsLabel="Skills"
+      tagsLimit={5}
+    >
+      {hasTiles && <NumberTiles items={numbers} />}
+      {hasTiles && hasMore && (
+        <details className="group/role mt-4 text-sm">
+          <summary className="text-accent hover:text-highlight flex w-fit cursor-pointer list-none items-center gap-1.5 font-mono transition-colors duration-200 [&::-webkit-details-marker]:hidden">
+            <span className="group-open/role:hidden">Show more</span>
+            <span className="hidden group-open/role:inline">Show less</span>
+            <span className="sr-only"> about {title}</span>
+            <Icon path={mdiChevronDown} className="size-4 transition-transform duration-300 group-open/role:rotate-180" />
+          </summary>
+          {short && description && <p className="mt-4 leading-relaxed whitespace-pre-line">{description}</p>}
+          <DashList items={highlights} label="Highlights" className="mt-3" highlightNumbers />
+          <TagList tags={skills} label="Skills" limit={5} />
+        </details>
+      )}
+    </EntryRow>
   );
 }
 

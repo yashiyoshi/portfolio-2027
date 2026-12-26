@@ -18,7 +18,8 @@ Saving writes to the files in `content/` and `public/images/`. The live site cha
 | The intro text | About |
 | The scrolling row of brand logos and what each one is | Worked with |
 | What you offer clients and its icons (hide one by unticking Published) | Services |
-| Jobs (sorted by date for you) | Experience |
+| The row of keys between Services and Experience | How I work |
+| Jobs and their number tiles (sorted by date for you) | Experience |
 | Projects and their case studies (hide one by unticking Published) | Projects |
 | Email, social links, contact text, form messages | Contact |
 | Page title, description, preview image, footer | Site settings |

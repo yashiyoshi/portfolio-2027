@@ -2,6 +2,17 @@ title: Junior Project Manager
 company: Mugna Tech
 link: https://www.mugna.tech/portfolio
 startDate: 2025-01-01
+short: I run client and internal software projects from kickoff to handover.
+numbers:
+  - value: '17'
+    label: sprints to launch a school accounting system
+    visual: blocks
+  - value: 8h → 4h
+    label: kickoff time per project
+    visual: drop
+  - value: '4'
+    label: client projects at once, at most
+    visual: blocks
 description: >-
   I run client and internal software projects from kickoff to handover. I scope
   the work with clients, write and prioritize the tickets, run the sprints, and

@@ -7,6 +7,7 @@ import { Footer } from "@/components/footer";
 import { Landing } from "@/components/landing/landing";
 import { MainButton } from "@/components/main-button";
 import { MonthYear } from "@/components/month-year";
+import { ProcessStrip } from "@/components/process-strip";
 import { Projects } from "@/components/projects";
 import { Reveal } from "@/components/reveal";
 import { SectionHeading } from "@/components/section-heading";
@@ -20,6 +21,7 @@ import {
   getCats,
   getContact,
   getExperience,
+  getProcess,
   getProfile,
   getProjects,
   getServices,
@@ -32,11 +34,12 @@ import { isContactFormEnabled } from "@/lib/contact-config";
 const order = (i: number) => ({ "--i": i }) as React.CSSProperties;
 
 export default async function Page() {
-  const [profile, about, brands, services, experience, projects, contact, settings, tools, cats] = await Promise.all([
+  const [profile, about, brands, services, process, experience, projects, contact, settings, tools, cats] = await Promise.all([
     getProfile(),
     getAbout(),
     getBrands(),
     getServices(),
+    getProcess(),
     getExperience(),
     getProjects(),
     getContact(),
@@ -161,6 +164,14 @@ export default async function Page() {
               >
                 <SectionHeading id="services-heading" cats={catsIn("services")}>Services</SectionHeading>
                 <Services items={services} linkLabel={profile.buttonLabel} link={profile.buttonLink} />
+              </section>
+            )}
+
+            {process.steps.length > 0 && (
+              <section aria-labelledby="process-heading" className="fade-exit">
+                <Reveal>
+                  <ProcessStrip heading={process.heading} steps={process.steps} />
+                </Reveal>
               </section>
             )}
 

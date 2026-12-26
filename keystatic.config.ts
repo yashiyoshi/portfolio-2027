@@ -33,6 +33,7 @@ export default config({
         "about",
         "brands",
         "services",
+        "process",
         "experience",
         "projects",
         "contact",
@@ -282,6 +283,42 @@ export default config({
       },
     }),
 
+    process: singleton({
+      label: "How I work",
+      path: "content/process",
+      schema: {
+        heading: fields.text({
+          label: "Heading",
+          defaultValue: "How I work",
+          validation: { isRequired: true },
+        }),
+        steps: fields.array(
+          fields.object({
+            title: fields.text({
+              label: "Title",
+              description: "One short word, such as Plan.",
+              validation: { isRequired: true },
+            }),
+            text: fields.text({
+              label: "Text",
+              description: "Two to four words, shown under the title.",
+            }),
+            icon: fields.select({
+              label: "Icon",
+              options: toOptions(serviceIcons),
+              defaultValue: "star",
+            }),
+          }),
+          {
+            label: "Steps",
+            description:
+              "The row of keys between Services and Experience. Three or four fit best. Leave it empty to hide the row.",
+            itemLabel: (props) => props.fields.title.value || "New step",
+          },
+        ),
+      },
+    }),
+
     contact: singleton({
       label: "Contact",
       path: "content/contact",
@@ -436,6 +473,41 @@ export default config({
           description:
             "Leave empty if you still work here. It shows as PRESENT.",
         }),
+        short: fields.text({
+          label: "One-line summary",
+          description:
+            "Current roles with number tiles only. Shown above the tiles, with everything else under Show more. Leave empty to show the description there instead.",
+        }),
+        numbers: fields.array(
+          fields.object({
+            value: fields.text({
+              label: "Number",
+              description: 'Such as "82%", "17" or "8h → 4h".',
+              validation: { isRequired: true },
+            }),
+            label: fields.text({
+              label: "What the number means",
+              description: "A few words.",
+              validation: { isRequired: true },
+            }),
+            visual: fields.select({
+              label: "Animation",
+              options: [
+                { value: "rise", label: 'Bar that fills up (such as "39% → 74%")' },
+                { value: "drop", label: 'Bar that shrinks (such as "8h → 4h", or "82%" lower)' },
+                { value: "blocks", label: 'One block for each (such as "17")' },
+                { value: "none", label: "Just the number" },
+              ],
+              defaultValue: "none",
+            }),
+          }),
+          {
+            label: "Number tiles",
+            description:
+              "Current roles only. Three look best. Leave empty to show the description and highlights in full.",
+            itemLabel: (props) => props.fields.value.value || "New number",
+          },
+        ),
         description: fields.text({ label: "Description", multiline: true }),
         highlights: textList(
           "Highlights",

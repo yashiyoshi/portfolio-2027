@@ -921,6 +921,64 @@
   animation: tap 0.34s ease-in-out calc(0.4s + var(--i) * 0.14s);
 }
 
+/* --- How I work: keys joined by a line that draws with the scroll (components/process-strip.tsx) --- */
+
+.process {
+  --key: 3.5rem;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--steps), minmax(0, 1fr));
+}
+@media (min-width: 40rem) {
+  .process {
+    --key: 4.5rem;
+  }
+}
+/* From the middle of the first key to the middle of the last, behind them. */
+.process-line {
+  position: absolute;
+  top: calc(var(--key) / 2);
+  inset-inline: calc(50% / var(--steps));
+  height: 2px;
+  background: var(--color-line);
+}
+.process-line > span {
+  display: block;
+  height: 100%;
+  background: var(--color-highlight);
+  transform-origin: left;
+}
+.process li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-inline: 0.25rem;
+  text-align: center;
+}
+.process .icon-key {
+  border-color: rgb(222 196 28 / 0.4);
+  background: var(--color-background);
+}
+.process .icon-key > span {
+  border-color: var(--color-highlight);
+  color: var(--color-highlight);
+}
+/* Only the script sets data-live, so without it every key is simply lit. */
+.process[data-live] li:not([data-on]) .icon-key {
+  border-color: rgb(146 188 255 / 0.3);
+}
+.process[data-live] li:not([data-on]) .icon-key > span {
+  border-color: rgb(146 188 255 / 0.65);
+  color: var(--color-accent);
+}
+.process .icon-key.icon-key > span {
+  animation: none;
+}
+.process[data-live] li[data-on] .icon-key.icon-key > span {
+  animation: tap 0.34s ease-in-out;
+}
+
 /* --- Long tag lists (components/more-tags.tsx) --- */
 
 @media (scripting: enabled) {

@@ -1,0 +1,14 @@
+heading: How I work
+steps:
+  - title: Plan
+    text: Scope and tasks
+    icon: checklist
+  - title: Build
+    text: Sites and systems
+    icon: laptop
+  - title: Run
+    text: The daily work
+    icon: cycle
+  - title: Report
+    text: Clear numbers
+    icon: chart
